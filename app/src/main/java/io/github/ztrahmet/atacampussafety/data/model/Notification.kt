@@ -22,7 +22,8 @@ data class Notification(
     val timestamp: Date = Date(),
     val imageUrl: String? = null,
     val latitude: Double? = null,
-    val longitude: Double? = null
+    val longitude: Double? = null,
+    val followers: List<String> = emptyList()
 )
 
 enum class NotificationType {
