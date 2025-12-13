@@ -1,7 +1,15 @@
 package io.github.ztrahmet.atacampussafety.ui.auth
 
+/*
+ * Copyright (c) 2025 AtaCampusSafety
+ *
+ * Authors: Ahmet Ozturk, Haci Dinc Celik
+ * License: MIT License
+ */
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -15,7 +23,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import io.github.ztrahmet.atacampussafety.ui.theme.SafetyRed
 import io.github.ztrahmet.atacampussafety.utils.Resource
 
 @Composable
@@ -30,7 +37,9 @@ fun LoginScreen(
     val loginState by viewModel.loginState.collectAsState()
     val context = LocalContext.current
 
-    // Observe state changes
+    // Köşelerin ne kadar yuvarlak olacağını belirleyen değer
+    val inputShape = RoundedCornerShape(16.dp)
+
     LaunchedEffect(loginState) {
         when (val state = loginState) {
             is Resource.Success -> {
@@ -53,36 +62,45 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // App Title / Logo Area
+        // App Title
         Text(
             text = "AtaCampus Safety",
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
-            color = SafetyRed
+            color = MaterialTheme.colorScheme.primary // Dinamik Renk
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = "Secure Campus, Safe Future", fontSize = 16.sp)
+        Text(
+            text = "Secure Campus, Safe Future",
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.secondary // Alt metin rengi
+        )
 
         Spacer(modifier = Modifier.height(48.dp))
 
-        // Inputs
+        // Email Input
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
             label = { Text("Email Address") },
             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = inputShape, // KÖŞELERİ YUVARLATIR
+            singleLine = true
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Password Input
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
             label = { Text("Password") },
             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = inputShape, // KÖŞELERİ YUVARLATIR
+            singleLine = true
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -93,8 +111,8 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = SafetyRed),
-            enabled = loginState !is Resource.Loading
+            enabled = loginState !is Resource.Loading,
+            shape = inputShape // Buton da kutularla aynı ovallikte olsun
         ) {
             if (loginState is Resource.Loading) {
                 CircularProgressIndicator(
@@ -108,7 +126,6 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Register Link
         TextButton(onClick = onNavigateToRegister) {
             Text("Don't have an account? Register")
         }

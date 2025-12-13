@@ -24,6 +24,8 @@ import androidx.navigation.compose.rememberNavController
 import io.github.ztrahmet.atacampussafety.data.model.Role
 import io.github.ztrahmet.atacampussafety.ui.navigation.BottomNavigationBar
 import io.github.ztrahmet.atacampussafety.ui.navigation.Screen
+import io.github.ztrahmet.atacampussafety.ui.auth.LoginScreen
+import io.github.ztrahmet.atacampussafety.ui.auth.RegisterScreen
 
 @Composable
 fun MainScreen() {
@@ -39,23 +41,39 @@ fun MainScreen() {
             if (currentRoute != Screen.Login.route && currentRoute != Screen.Register.route) {
                 BottomNavigationBar(navController, userRole.value)
             }
-        }
-    ) { innerPadding ->
+        }) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = Screen.Login.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            // Auth Flow
+            // Login Screen Route
             composable(Screen.Login.route) {
-                PlaceholderScreen("Login Screen") {
-                    // Test navigation
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
+                LoginScreen(
+                    onLoginSuccess = {
+                        // Once login is successful, go to Home, don't come back (clear stack).
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToRegister = {
+                        navController.navigate(Screen.Register.route)
                     }
-                }
+                )
             }
-            composable(Screen.Register.route) { PlaceholderScreen("Register Screen") }
+            // Register Screern Route
+            composable(Screen.Register.route) {
+                RegisterScreen(
+                    onRegisterSuccess = {
+                        // After register, go back to the login screen.
+                        navController.popBackStack()
+                    },
+                    onNavigateToLogin = {
+                        // If the user clicks on "Login", they will be redirected.
+                        navController.popBackStack()
+                    }
+                )
+            }
 
             // App Flow
             composable(Screen.Home.route) { PlaceholderScreen("Home Screen") }
