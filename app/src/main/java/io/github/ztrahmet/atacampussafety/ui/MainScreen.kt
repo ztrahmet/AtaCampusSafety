@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,9 +22,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import io.github.ztrahmet.atacampussafety.data.model.Role
 import io.github.ztrahmet.atacampussafety.ui.navigation.BottomNavigationBar
 import io.github.ztrahmet.atacampussafety.ui.navigation.Screen
+import io.github.ztrahmet.atacampussafety.ui.auth.LoginScreen
+import io.github.ztrahmet.atacampussafety.ui.auth.RegisterScreen
 
 @Composable
 fun MainScreen() {
@@ -31,31 +36,65 @@ fun MainScreen() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    // User Control (Remember Me)
+    // If the user is already logged in, start from the Home screen
+    val currentUser = FirebaseAuth.getInstance().currentUser
+    val startDestination = if (currentUser != null) Screen.Home.route else Screen.Login.route
     // Temporary State for testing UI (Will come from ViewModel later)
-    val userRole = remember { mutableStateOf(Role.ADMIN) }
+    val userRole = remember { mutableStateOf(Role.USER) }
+    //If the user is logged in, learn their role from Firestore
+    LaunchedEffect(currentUser) {
+        currentUser?.let { user ->
+            FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(user.uid)
+                .get()
+                .addOnSuccessListener { document ->
+                    if (document != null && document.exists()) {
+                        val roleString = document.getString("role")
+                        if (roleString == "ADMIN") {
+                            userRole.value = Role.ADMIN
+                        }
+                    }
+                }
+        }
+    }
 
     Scaffold(
         bottomBar = {
+            // Hide the bottom navigation bar in Login and Register screen
             if (currentRoute != Screen.Login.route && currentRoute != Screen.Register.route) {
                 BottomNavigationBar(navController, userRole.value)
             }
-        }
-    ) { innerPadding ->
+        }) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Login.route,
+            startDestination = startDestination,
             modifier = Modifier.padding(innerPadding)
         ) {
-            // Auth Flow
+            // Login Screen Route
             composable(Screen.Login.route) {
-                PlaceholderScreen("Login Screen") {
-                    // Test navigation
+                LoginScreen(onLoginSuccess = {
+                    // Once login is successful, go to Home, delete Login history
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
-                }
+                }, onNavigateToRegister = {
+                    navController.navigate(Screen.Register.route)
+                })
             }
-            composable(Screen.Register.route) { PlaceholderScreen("Register Screen") }
+            // Register Screen Route
+            composable(Screen.Register.route) {
+                RegisterScreen(onRegisterSuccess = {
+                    // After register, go to the Home screen.
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                }, onNavigateToLogin = {
+                    // If the user clicks on "Login", they will be redirected.
+                    navController.popBackStack()
+                })
+            }
 
             // App Flow
             composable(Screen.Home.route) { PlaceholderScreen("Home Screen") }
