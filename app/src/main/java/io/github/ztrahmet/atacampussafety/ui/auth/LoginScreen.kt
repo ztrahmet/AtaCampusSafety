@@ -40,10 +40,6 @@ fun LoginScreen(
 
     LaunchedEffect(loginState) {
         when (val state = loginState) {
-            is Resource.Success -> {
-                Toast.makeText(context, "Welcome back!", Toast.LENGTH_SHORT).show()
-                onLoginSuccess()
-            }
 
             is Resource.Error -> {
                 Toast.makeText(context, state.message, Toast.LENGTH_LONG).show()
