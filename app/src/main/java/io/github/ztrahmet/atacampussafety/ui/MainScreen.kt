@@ -21,6 +21,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.google.firebase.auth.FirebaseAuth
 import io.github.ztrahmet.atacampussafety.data.model.Role
 import io.github.ztrahmet.atacampussafety.ui.navigation.BottomNavigationBar
 import io.github.ztrahmet.atacampussafety.ui.navigation.Screen
@@ -33,46 +34,47 @@ fun MainScreen() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
+    // User Control (Remember Me)
+    // If the user is already logged in, start from the Home screen
+    val currentUser = FirebaseAuth.getInstance().currentUser
+    val startDestination = if (currentUser != null) Screen.Home.route else Screen.Login.route
     // Temporary State for testing UI (Will come from ViewModel later)
     val userRole = remember { mutableStateOf(Role.ADMIN) }
 
     Scaffold(
         bottomBar = {
+            // Hide the bottom navigation bar in Login and Register screen
             if (currentRoute != Screen.Login.route && currentRoute != Screen.Register.route) {
                 BottomNavigationBar(navController, userRole.value)
             }
         }) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Login.route,
+            startDestination = startDestination,
             modifier = Modifier.padding(innerPadding)
         ) {
             // Login Screen Route
             composable(Screen.Login.route) {
-                LoginScreen(
-                    onLoginSuccess = {
-                        // Once login is successful, go to Home, don't come back (clear stack).
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.Login.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateToRegister = {
-                        navController.navigate(Screen.Register.route)
+                LoginScreen(onLoginSuccess = {
+                    // Once login is successful, go to Home, delete Login history
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
                     }
-                )
+                }, onNavigateToRegister = {
+                    navController.navigate(Screen.Register.route)
+                })
             }
             // Register Screen Route
             composable(Screen.Register.route) {
-                RegisterScreen(
-                    onRegisterSuccess = {
-                        // After register, go back to the login screen.
-                        navController.popBackStack()
-                    },
-                    onNavigateToLogin = {
-                        // If the user clicks on "Login", they will be redirected.
-                        navController.popBackStack()
+                RegisterScreen(onRegisterSuccess = {
+                    // After register, go to the Home screen.
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
                     }
-                )
+                }, onNavigateToLogin = {
+                    // If the user clicks on "Login", they will be redirected.
+                    navController.popBackStack()
+                })
             }
 
             // App Flow
