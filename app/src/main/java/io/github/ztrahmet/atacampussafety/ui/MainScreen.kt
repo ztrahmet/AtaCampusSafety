@@ -29,6 +29,7 @@ import io.github.ztrahmet.atacampussafety.ui.navigation.BottomNavigationBar
 import io.github.ztrahmet.atacampussafety.ui.navigation.Screen
 import io.github.ztrahmet.atacampussafety.ui.auth.LoginScreen
 import io.github.ztrahmet.atacampussafety.ui.auth.RegisterScreen
+import io.github.ztrahmet.atacampussafety.ui.home.HomeScreen
 
 @Composable
 fun MainScreen() {
@@ -97,7 +98,14 @@ fun MainScreen() {
             }
 
             // App Flow
-            composable(Screen.Home.route) { PlaceholderScreen("Home Screen") }
+            composable(Screen.Home.route) {
+                HomeScreen(
+                    onNavigateToCreateReport = {
+                        // Will add the create report button later.
+                        println("The Generate Button button has been pressed!")
+                    }
+                )
+            }
             composable(Screen.Map.route) { PlaceholderScreen("Map Screen") }
             composable(Screen.Profile.route) { PlaceholderScreen("Profile Screen") }
 
