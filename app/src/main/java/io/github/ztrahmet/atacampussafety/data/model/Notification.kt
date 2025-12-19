@@ -27,12 +27,27 @@ data class Notification(
 )
 
 enum class NotificationType {
+    FIRE,
+    THEFT,
     HEALTH,
+    NATURAL_DISASTER,
     SECURITY,
-    ENVIRONMENT,
+    HARASSMENT,
     LOST_AND_FOUND,
     TECHNICAL_ISSUE,
-    OTHER
+    OTHER;
+
+    companion object {
+        // If there is an "Unknown" value in the database, it returns 'OTHER'.
+        fun fromString(type: String): NotificationType {
+            return try {
+                NotificationType.valueOf(type.uppercase()) // Convert string to uppercase. (fire -> FIRE)
+            } catch (_: Exception) {
+                OTHER
+            }
+        }
+    }
+
 }
 
 enum class NotificationStatus {
