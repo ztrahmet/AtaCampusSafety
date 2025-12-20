@@ -7,7 +7,9 @@ package io.github.ztrahmet.atacampussafety.ui.create
  * License: MIT License
  */
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,8 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.google.android.gms.location.LocationServices
 import coil.compose.rememberAsyncImagePainter
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
 import io.github.ztrahmet.atacampussafety.ui.home.components.getTypeColor
@@ -53,10 +57,12 @@ fun AddScreen(
     val locationCoordinates by viewModel.locationCoordinates.collectAsState()
 
     // Dialog for selecting between Camera and Gallery
+
     var showImageSourceDialog by remember { mutableStateOf(false) }
 
     // Launcher to pick an image from the Gallery
     val context = LocalContext.current
+    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         viewModel.onImageSelected(uri)
     }
@@ -65,6 +71,21 @@ fun AddScreen(
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success && viewModel.tempImageUri != null) {
             viewModel.onImageSelected(viewModel.tempImageUri)
+        }
+    }
+
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) {
+            // When permission is granted get location
+            try {
+                fusedLocationClient.lastLocation.addOnSuccessListener { loc ->
+                    if (loc != null) viewModel.onLocationSelected(loc.latitude, loc.longitude)
+                    else Toast.makeText(context, "No location found. Open Maps first.", Toast.LENGTH_LONG).show()
+                }
+            } catch (_: SecurityException) {}
+        } else {
+            Toast.makeText(context, "Location permission is required to attach GPS data.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -165,7 +186,21 @@ fun AddScreen(
                 // Location button
                 OutlinedButton(
                     onClick = {
-                        println("I'll add location here.")
+                        if (locationCoordinates != null) {
+                            viewModel.clearLocation()
+                            Toast.makeText(context, "Location detached", Toast.LENGTH_SHORT).show()
+                        } else {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                                // Permission exists, try to get last known location
+                                fusedLocationClient.lastLocation.addOnSuccessListener { loc ->
+                                    if (loc != null) viewModel.onLocationSelected(loc.latitude, loc.longitude)
+                                    else Toast.makeText(context, "Location could not be determined. Try opening Maps.", Toast.LENGTH_LONG).show()
+                                }
+                            } else {
+                                // Request permission
+                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                            }
+                        }
                     },
                     modifier = Modifier.weight(1f)
                 ) {
