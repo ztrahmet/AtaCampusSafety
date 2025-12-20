@@ -30,6 +30,7 @@ import io.github.ztrahmet.atacampussafety.ui.navigation.Screen
 import io.github.ztrahmet.atacampussafety.ui.auth.LoginScreen
 import io.github.ztrahmet.atacampussafety.ui.auth.RegisterScreen
 import io.github.ztrahmet.atacampussafety.ui.home.HomeScreen
+import io.github.ztrahmet.atacampussafety.ui.create.AddScreen
 
 @Composable
 fun MainScreen() {
@@ -101,8 +102,14 @@ fun MainScreen() {
             composable(Screen.Home.route) {
                 HomeScreen(
                     onNavigateToCreateReport = {
-                        // Will add the create report button later.
-                        println("The Generate Button button has been pressed!")
+                        navController.navigate(Screen.CreateReport.route)
+                    }
+                )
+            }
+            composable(Screen.CreateReport.route) {
+                AddScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
                     }
                 )
             }
