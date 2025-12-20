@@ -7,6 +7,11 @@ package io.github.ztrahmet.atacampussafety.ui.create
  * License: MIT License
  */
 
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,13 +25,19 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.rememberAsyncImagePainter
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
 import io.github.ztrahmet.atacampussafety.ui.home.components.getTypeColor
 import io.github.ztrahmet.atacampussafety.ui.home.components.getTypeIcon
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,6 +51,49 @@ fun AddScreen(
     val selectedType by viewModel.selectedType.collectAsState()
     val selectedImageUri by viewModel.selectedImageUri.collectAsState()
     val locationCoordinates by viewModel.locationCoordinates.collectAsState()
+
+    // Dialog for selecting between Camera and Gallery
+    var showImageSourceDialog by remember { mutableStateOf(false) }
+
+    // Launcher to pick an image from the Gallery
+    val context = LocalContext.current
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        viewModel.onImageSelected(uri)
+    }
+
+    // Launcher to capture an image using the System Camera
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success && viewModel.tempImageUri != null) {
+            viewModel.onImageSelected(viewModel.tempImageUri)
+        }
+    }
+
+    // Dialog for selecting the image source
+    if (showImageSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showImageSourceDialog = false },
+            title = { Text("Choose Image Source") },
+            text = { Text("Take a new photo or select from gallery?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showImageSourceDialog = false
+                    try {
+                        val uri = createImageFile(context)
+                        viewModel.tempImageUri = uri
+                        cameraLauncher.launch(uri)
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Camera Error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+                }) { Text("Camera") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showImageSourceDialog = false
+                    galleryLauncher.launch("image/*")
+                }) { Text("Gallery") }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -61,7 +115,7 @@ fun AddScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Incident Type Selector
+            // A. Incident Type Selector
             Text("Select Incident Type", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(NotificationType.values().filter { it != NotificationType.OTHER }) { type ->
@@ -84,7 +138,7 @@ fun AddScreen(
                 }
             }
 
-            // Form Fields
+            // Title Input
             OutlinedTextField(
                 value = title,
                 onValueChange = { viewModel.onTitleChanged(it) },
@@ -92,6 +146,7 @@ fun AddScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+            // Description Input
             OutlinedTextField(
                 value = description,
                 onValueChange = { viewModel.onDescriptionChanged(it) },
@@ -102,13 +157,16 @@ fun AddScreen(
                 maxLines = 5
             )
 
-            //  Buttons
+            // Buttons to attach Location and Photos for visual feedback
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // Location button
                 OutlinedButton(
-                    onClick = { println("Location button successful") },
+                    onClick = {
+                        println("I'll add location here.")
+                    },
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.LocationOn, null)
@@ -116,8 +174,9 @@ fun AddScreen(
                     Text(if (locationCoordinates != null) "Attached" else "Location")
                 }
 
+                // Camera Button
                 OutlinedButton(
-                    onClick = { println("Camera button successful") },
+                    onClick = { showImageSourceDialog = true },
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.PhotoCamera, null)
@@ -126,7 +185,7 @@ fun AddScreen(
                 }
             }
 
-            // Image Preview
+            // Displays the preview of the selected image
             if (selectedImageUri != null) {
                 Card(
                     modifier = Modifier.fillMaxWidth().height(200.dp),
@@ -144,10 +203,7 @@ fun AddScreen(
 
             // Submit Button
             Button(
-                onClick = {
-                    println("Submit test: Title: $title, desc: $description")
-                    viewModel.submitReport()
-                          },
+                onClick = { viewModel.submitReport() },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
@@ -155,4 +211,12 @@ fun AddScreen(
             }
         }
     }
+}
+
+// Creates a temporary file to store the image captured by the camera.
+fun createImageFile(context: Context): Uri {
+    val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+    val storageDir = context.externalCacheDir
+    val file = File.createTempFile("JPEG_${timeStamp}_", ".jpg", storageDir)
+    return FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
 }
