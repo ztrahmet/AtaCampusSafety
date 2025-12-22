@@ -27,11 +27,11 @@ data class Notification(
 )
 
 enum class NotificationType {
+    HEALTH,
+    SECURITY,
+    NATURAL_DISASTER,
     FIRE,
     THEFT,
-    HEALTH,
-    NATURAL_DISASTER,
-    SECURITY,
     HARASSMENT,
     LOST_AND_FOUND,
     TECHNICAL_ISSUE,
