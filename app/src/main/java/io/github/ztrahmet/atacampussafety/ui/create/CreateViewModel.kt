@@ -10,13 +10,13 @@ package io.github.ztrahmet.atacampussafety.ui.create
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.ztrahmet.atacampussafety.data.model.Notification
 import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
 import io.github.ztrahmet.atacampussafety.data.repository.FirestoreRepository
 import io.github.ztrahmet.atacampussafety.utils.Resource
+import io.github.ztrahmet.atacampussafety.utils.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -25,9 +25,9 @@ import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
-class AddViewModel @Inject constructor(
+class CreateViewModel @Inject constructor(
     private val repository: FirestoreRepository,
-    private val auth: FirebaseAuth
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
     // MutableStateFlow to hold the input values in real-time.
@@ -84,30 +84,34 @@ class AddViewModel @Inject constructor(
     fun submitReport() {
         val currentTitle = _title.value.trim()
         val currentDesc = _description.value.trim()
-        val user = auth.currentUser
+        val userId = sessionManager.getCurrentUserId()
+        val imageUri = _selectedImageUri.value
 
-        // Validation: Ensure fields are not empty
         if (currentTitle.isEmpty() || currentDesc.isEmpty()) {
             _submissionState.value = Resource.Error("Please fill in all fields.")
             return
         }
-        if (user == null) {
-            _submissionState.value = Resource.Error("User not authenticated.")
+        if (userId == null) {
+            _submissionState.value = Resource.Error("User session expired. Please login again.")
             return
         }
 
         viewModelScope.launch {
             _submissionState.value = Resource.Loading()
 
-            // If an image is selected, upload it FIRST.
-            var imageUrl: String? = null
-            if (_selectedImageUri.value != null) {
-                when (val result = repository.uploadImage(_selectedImageUri.value!!)) {
-                    is Resource.Success -> imageUrl = result.data
+            var uploadedImageUrl: String? = null
+
+            // Upload Image (If selected)
+            if (imageUri != null) {
+                when (val uploadResult = repository.uploadImage(imageUri)) {
+                    is Resource.Success -> {
+                        uploadedImageUrl = uploadResult.data
+                    }
+
                     is Resource.Error -> {
                         _submissionState.value =
-                            Resource.Error("Image upload failed: ${result.message}")
-                        return@launch // Stop process if upload fails
+                            Resource.Error("Image upload failed: ${uploadResult.message}")
+                        return@launch
                     }
 
                     else -> {}
@@ -117,19 +121,19 @@ class AddViewModel @Inject constructor(
             // Create Notification Object
             val newNotification = Notification(
                 id = UUID.randomUUID().toString(),
-                userId = user.uid,
+                userId = userId,
                 title = currentTitle,
                 description = currentDesc,
                 type = _selectedType.value,
                 status = NotificationStatus.OPEN,
                 timestamp = Date(),
-                imageUrl = imageUrl,
+                imageUrl = uploadedImageUrl, // Now defined
                 latitude = _locationCoordinates.value?.first,
                 longitude = _locationCoordinates.value?.second,
-                followers = listOf(user.uid)
+                followers = listOf(userId)
             )
 
-            // Save it to Firestore
+            // Save to Firestore
             val result = repository.addNotification(newNotification)
             _submissionState.value = if (result is Resource.Success) Resource.Success(true)
             else Resource.Error(result.message ?: "Failed.")
