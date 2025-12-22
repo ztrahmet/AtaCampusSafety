@@ -30,4 +30,5 @@ sealed class Screen(val route: String) {
     // User & Admin
     data object AdminDashboard : Screen("admin_dashboard_screen")
     data object Profile : Screen("profile_screen")
+    object CreateReport : Screen("create_report")
 }
