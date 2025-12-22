@@ -33,14 +33,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// Screen for creating a new incident report.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddScreen(
+fun CreateScreen(
     onNavigateBack: () -> Unit,
-    viewModel: AddViewModel = hiltViewModel()
+    viewModel: CreateViewModel = hiltViewModel()
 ) {
-    // State Collection
     val title by viewModel.title.collectAsState()
     val description by viewModel.description.collectAsState()
     val selectedType by viewModel.selectedType.collectAsState()
@@ -48,19 +46,28 @@ fun AddScreen(
     val selectedImageUri by viewModel.selectedImageUri.collectAsState()
     val locationCoordinates by viewModel.locationCoordinates.collectAsState()
 
-    // Dialog for selecting between Camera and Gallery
     var showImageSourceDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
-    // Launcher to pick an image from the Gallery
     val galleryLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             viewModel.onImageSelected(uri)
         }
 
-    // Real time Location
+    val cameraLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+            if (success && viewModel.tempImageUri != null) viewModel.onImageSelected(viewModel.tempImageUri)
+        }
+
+    val locationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (!isGranted) {
+                Toast.makeText(context, "Location permission needed.", Toast.LENGTH_SHORT).show()
+            }
+        }
+
     val getLocationAction = {
         try {
             Toast.makeText(context, "Fetching current location...", Toast.LENGTH_SHORT).show()
@@ -68,45 +75,26 @@ fun AddScreen(
             fusedLocationClient.getCurrentLocation(
                 Priority.PRIORITY_HIGH_ACCURACY,
                 tokenSource.token
-            ).addOnSuccessListener { loc ->
-                if (loc != null) {
-                    viewModel.onLocationSelected(loc.latitude, loc.longitude)
-                    Toast.makeText(context, "Location Attached!", Toast.LENGTH_SHORT).show()
-                } else {
-                    // GPS is on but no fix is found
-                    Toast.makeText(
-                        context,
-                        "Unable to determine location. Please try outdoors.",
-                        Toast.LENGTH_LONG).show()
+            )
+                .addOnSuccessListener { loc ->
+                    if (loc != null) {
+                        viewModel.onLocationSelected(loc.latitude, loc.longitude)
+                        Toast.makeText(context, "Location Attached!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "Unable to determine location.", Toast.LENGTH_LONG)
+                            .show()
+                    }
                 }
-            }.addOnFailureListener { e ->
-                Toast.makeText(context, "GPS Error: ${e.localizedMessage}", Toast.LENGTH_LONG)
-                    .show()
-            }
+                .addOnFailureListener { e ->
+                    Toast.makeText(context, "GPS Error: ${e.localizedMessage}", Toast.LENGTH_LONG)
+                        .show()
+                }
         } catch (e: SecurityException) {
             Toast.makeText(context, "Permission Error: ${e.localizedMessage}", Toast.LENGTH_LONG)
                 .show()
         }
     }
 
-    // Permissions and Activities
-    // Launcher to capture an image using the System Camera
-    val cameraLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-            if (success && viewModel.tempImageUri != null) viewModel.onImageSelected(viewModel.tempImageUri)
-        }
-
-    // Launcher to request Location Permission
-    val locationPermissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (isGranted) {
-                getLocationAction()
-            } else {
-                Toast.makeText(context, "Location permission needed.", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-    // Handle success and error messages
     LaunchedEffect(submissionState) {
         if (submissionState is Resource.Success && submissionState.data == true) {
             Toast.makeText(context, "Report Sent!", Toast.LENGTH_SHORT).show()
@@ -117,25 +105,18 @@ fun AddScreen(
         }
     }
 
-    // Dialog for selecting the image source
     if (showImageSourceDialog) {
         ImageSourceDialog(
             onDismiss = { showImageSourceDialog = false },
             onCameraClick = {
                 showImageSourceDialog = false
-                // Safe camera launch
                 try {
                     val uri = createImageFile(context)
                     viewModel.tempImageUri = uri
                     cameraLauncher.launch(uri)
                 } catch (e: Exception) {
-                    // if FileProvider fails
-                    Toast.makeText(
-                        context,
-                        "Error: ${e.localizedMessage}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    e.printStackTrace()
+                    Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_LONG)
+                        .show()
                 }
             },
             onGalleryClick = {
@@ -145,7 +126,6 @@ fun AddScreen(
         )
     }
 
-    // MAIN UI
     Scaffold(
         topBar = {
             TopAppBar(
@@ -158,9 +138,8 @@ fun AddScreen(
             )
         }
     ) { padding ->
-        // Calling the form structure from CreateComponents.kt
         ReportFormContent(
-            paddingValues = padding,
+            paddingValues = padding, // Passed to CreateComponents to handle top padding
             selectedType = selectedType,
             onTypeSelected = viewModel::onTypeSelected,
             title = title,
@@ -173,7 +152,6 @@ fun AddScreen(
             onSubmitClick = viewModel::submitReport,
             onImageClick = { showImageSourceDialog = true },
             onLocationClick = {
-                // Location toggle
                 if (locationCoordinates != null) {
                     viewModel.clearLocation()
                     Toast.makeText(context, "Location removed", Toast.LENGTH_SHORT).show()
@@ -193,7 +171,6 @@ fun AddScreen(
     }
 }
 
-// Creates a temporary file to store the image captured by the camera.
 fun createImageFile(context: Context): Uri {
     val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
     val file = File.createTempFile("JPEG_${timeStamp}_", ".jpg", context.externalCacheDir)
