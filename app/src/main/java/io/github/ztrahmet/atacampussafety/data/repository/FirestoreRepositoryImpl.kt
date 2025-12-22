@@ -125,7 +125,6 @@ class FirestoreRepositoryImpl @Inject constructor(
 
             val listener = firestore.collection(Constants.COLLECTION_NOTIFICATIONS)
                 .whereArrayContains("followers", userId)
-                .orderBy("timestamp", Query.Direction.DESCENDING)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
                         trySend(Resource.Error(error.localizedMessage ?: "Error"))
@@ -134,6 +133,8 @@ class FirestoreRepositoryImpl @Inject constructor(
                     }
                     if (snapshot != null) {
                         val notifications = snapshot.toObjects(Notification::class.java)
+                            .sortedByDescending { it.timestamp }
+
                         trySend(Resource.Success(notifications))
                     }
                 }
