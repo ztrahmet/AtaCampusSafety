@@ -21,14 +21,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
-import io.github.ztrahmet.atacampussafety.ui.home.components.getTypeColor
-import io.github.ztrahmet.atacampussafety.ui.home.components.getTypeIcon
+import io.github.ztrahmet.atacampussafety.ui.components.getNotificationColor
+import io.github.ztrahmet.atacampussafety.ui.components.getNotificationIcon
 
-// Form structure
+// FORM STRUCTURE
 @Composable
 fun ReportFormContent(
     paddingValues: PaddingValues,
@@ -48,18 +50,21 @@ fun ReportFormContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(paddingValues)
-            .padding(16.dp)
+            .padding(top = paddingValues.calculateTopPadding())
+            .padding(horizontal = 16.dp)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // A. Incident Type Selection
+        // Top Spacing
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Incident Type Selection
         IncidentTypeSelector(selectedType, onTypeSelected)
 
-        // B. Text Inputs
+        // Text Inputs
         ReportFormFields(title, onTitleChange, description, onDescriptionChange)
 
-        // C. Attachments (Location, Camera)
+        // Attachments (Location, Camera)
         AttachmentButtons(
             hasLocation = hasLocation,
             hasImage = selectedImageUri != null,
@@ -67,19 +72,18 @@ fun ReportFormContent(
             onImageClick = onImageClick
         )
 
-        // D. Image Preview
+        // Image Preview
         if (selectedImageUri != null) {
             ImagePreviewCard(uri = selectedImageUri)
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
-        // E. Submit Action
+        // Submit Action
         SubmitButton(isLoading = isLoading, onClick = onSubmitClick)
     }
 }
 
-// Dialog for selecting the image source
+// SUB-COMPONENTS
+
 @Composable
 fun ImageSourceDialog(
     onDismiss: () -> Unit,
@@ -99,7 +103,6 @@ fun ImageSourceDialog(
     )
 }
 
-// A Horizontal Selector for choosing the type of incident (Fire, Theft, etc.)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IncidentTypeSelector(
@@ -111,30 +114,35 @@ fun IncidentTypeSelector(
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold
     )
-    // Horizontal list container
+
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(NotificationType.values().filter { it != NotificationType.OTHER }) { type ->
+        items(NotificationType.entries.filter { it != NotificationType.OTHER }) { type ->
             val isSelected = selectedType == type
-            val color = getTypeColor(type.name)
+            val typeColor = getNotificationColor(type)
+            val typeIcon = getNotificationIcon(type)
+
             InputChip(
                 selected = isSelected,
                 onClick = { onTypeSelected(type) },
-                label = { Text(type.name) },
+                label = { Text(type.name.replace("_", " ")) },
                 leadingIcon = {
-                    if (isSelected) Icon(Icons.Default.Check, null)
-                    else Icon(getTypeIcon(type.name), null, tint = color)
+                    if (isSelected) {
+                        Icon(Icons.Default.Check, null)
+                    } else {
+                        Icon(typeIcon, null, tint = typeColor)
+                    }
                 },
                 colors = InputChipDefaults.inputChipColors(
-                    selectedContainerColor = color.copy(alpha = 0.2f),
-                    selectedLabelColor = color,
-                    selectedLeadingIconColor = color
+                    selectedContainerColor = typeColor.copy(alpha = 0.2f),
+                    selectedLabelColor = typeColor,
+                    selectedLeadingIconColor = typeColor,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
         }
     }
 }
 
-// Input fields for the Report Title and Description
 @Composable
 fun ReportFormFields(
     title: String,
@@ -142,21 +150,27 @@ fun ReportFormFields(
     description: String,
     onDescriptionChange: (String) -> Unit
 ) {
-    // Title Input
     OutlinedTextField(
-        value = title, onValueChange = onTitleChange, label = { Text("Title") },
-        modifier = Modifier.fillMaxWidth(), singleLine = true
+        value = title,
+        onValueChange = onTitleChange,
+        label = { Text("Title") },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp)
     )
-    // Description Input
+
     OutlinedTextField(
-        value = description, onValueChange = onDescriptionChange, label = { Text("Description") },
+        value = description,
+        onValueChange = onDescriptionChange,
+        label = { Text("Description") },
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp), maxLines = 5
+            .height(150.dp),
+        maxLines = 5,
+        shape = RoundedCornerShape(12.dp)
     )
 }
 
-// Buttons to attach Location and Photos for visual feedback
 @Composable
 fun AttachmentButtons(
     hasLocation: Boolean,
@@ -164,57 +178,98 @@ fun AttachmentButtons(
     onLocationClick: () -> Unit,
     onImageClick: () -> Unit
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Location Button
-        OutlinedButton(
-            onClick = onLocationClick, modifier = Modifier.weight(1f),
-            colors = if (hasLocation) ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer) else ButtonDefaults.outlinedButtonColors()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        AttachmentToggleButton(
+            isActive = hasLocation,
+            label = if (hasLocation) "Attached" else "Location",
+            icon = Icons.Default.LocationOn,
+            onClick = onLocationClick,
+            modifier = Modifier.weight(1f)
+        )
+
+        AttachmentToggleButton(
+            isActive = hasImage,
+            label = if (hasImage) "Selected" else "Photo",
+            icon = Icons.Default.PhotoCamera,
+            onClick = onImageClick,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun AttachmentToggleButton(
+    isActive: Boolean,
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (isActive) {
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = modifier,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
         ) {
-            Icon(Icons.Default.LocationOn, null)
+            Icon(icon, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(if (hasLocation) "Attached" else "Location")
+            Text(label, fontWeight = FontWeight.Bold)
         }
-        // Camera or Photo Button
+    } else {
         OutlinedButton(
-            onClick = onImageClick, modifier = Modifier.weight(1f),
-            colors = if (hasImage) ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer) else ButtonDefaults.outlinedButtonColors()
+            onClick = onClick,
+            modifier = modifier,
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Icon(Icons.Default.PhotoCamera, null)
+            Icon(icon, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(if (hasImage) "Selected" else "Photo")
+            Text(label)
         }
     }
 }
 
-// Displays the preview of the selected image
 @Composable
 fun ImagePreviewCard(uri: Uri) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp), shape = RoundedCornerShape(12.dp)
+            .height(200.dp),
+        shape = RoundedCornerShape(12.dp),
+        elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Image(
             painter = rememberAsyncImagePainter(uri),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize()
+            contentDescription = "Selected Image",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
         )
     }
 }
 
-// The primary action button to save the report
 @Composable
 fun SubmitButton(isLoading: Boolean, onClick: () -> Unit) {
     Button(
-        onClick = onClick, modifier = Modifier
+        onClick = onClick,
+        modifier = Modifier
             .fillMaxWidth()
             .height(50.dp),
-        shape = RoundedCornerShape(12.dp), enabled = !isLoading
+        shape = RoundedCornerShape(12.dp),
+        enabled = !isLoading
     ) {
-        if (isLoading) CircularProgressIndicator(
-            modifier = Modifier.size(24.dp),
-            color = Color.White
-        )
-        else Text("SUBMIT REPORT", fontWeight = FontWeight.Bold)
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                color = Color.White
+            )
+        } else {
+            Text("SUBMIT REPORT", fontWeight = FontWeight.Bold)
+        }
     }
 }
