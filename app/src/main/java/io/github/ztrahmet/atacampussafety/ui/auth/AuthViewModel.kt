@@ -35,6 +35,9 @@ class AuthViewModel @Inject constructor(
     private val _registerState = MutableStateFlow<Resource<Boolean>?>(null)
     val registerState: StateFlow<Resource<Boolean>?> = _registerState.asStateFlow()
 
+    private val _resetPasswordState = MutableStateFlow<Resource<Boolean>>(Resource.Success(false))
+    val resetPasswordState = _resetPasswordState.asStateFlow()
+
     fun login(email: String, pass: String) {
         if (email.isBlank() || pass.isBlank()) {
             _loginState.value = Resource.Error("Please fill all fields")
@@ -51,7 +54,7 @@ class AuthViewModel @Inject constructor(
                 val uid = auth.currentUser?.uid!!
                 when (val result = firestoreRepository.getUser(uid)) {
                     is Resource.Success -> {
-                        // 3. Save to Session Manager (RAM)
+                        // Save to Session Manager (RAM)
                         result.data?.let { sessionManager.setUser(it) }
                         _loginState.value = Resource.Success(true)
                     }
@@ -97,5 +100,24 @@ class AuthViewModel @Inject constructor(
                 _registerState.value = Resource.Error(e.localizedMessage ?: "Registration failed")
             }
         }
+    }
+    
+    fun resetPassword(email: String) {
+        if (email.isBlank()) {
+            _resetPasswordState.value = Resource.Error("Please enter your email address.")
+            return
+        }
+        viewModelScope.launch {
+            _resetPasswordState.value = Resource.Loading()
+            try {
+                auth.sendPasswordResetEmail(email).await()
+                _resetPasswordState.value = Resource.Success(true)
+            } catch (e: Exception) {
+                _resetPasswordState.value = Resource.Error(e.localizedMessage ?: "Error")
+            }
+        }
+    }
+    fun clearResetState() {
+        _resetPasswordState.value = Resource.Success(false)
     }
 }
