@@ -28,6 +28,7 @@ import io.github.ztrahmet.atacampussafety.ui.create.CreateScreen
 import io.github.ztrahmet.atacampussafety.ui.home.HomeScreen
 import io.github.ztrahmet.atacampussafety.ui.navigation.BottomNavigationBar
 import io.github.ztrahmet.atacampussafety.ui.navigation.Screen
+import io.github.ztrahmet.atacampussafety.ui.profile.ProfileScreen
 
 @Composable
 fun MainScreen(
@@ -92,9 +93,23 @@ fun MainScreen(
                 CreateScreen(onNavigateBack = { navController.popBackStack() })
             }
 
+            // PROFILE & ADMIN
+            composable(Screen.Profile.route) {
+                ProfileScreen(
+                    onLogout = {
+                        // Navigate back to Login and clear backstack
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                    onNavigateToDetail = { notificationId ->
+                        navController.navigate(Screen.NotificationDetail.createRoute(notificationId))
+                    }
+                )
+            }
+
             // PLACEHOLDERS (For now)
             composable(Screen.Map.route) { PlaceholderScreen("Map Screen") }
-            composable(Screen.Profile.route) { PlaceholderScreen("Profile Screen") }
             composable(Screen.AdminDashboard.route) {
                 if (userRole == Role.ADMIN) PlaceholderScreen("Admin Dashboard")
                 else PlaceholderScreen("Access Denied")
