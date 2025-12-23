@@ -9,16 +9,20 @@ package io.github.ztrahmet.atacampussafety.ui.admin
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.ztrahmet.atacampussafety.ui.admin.components.DashboardStatsRow
+import io.github.ztrahmet.atacampussafety.ui.components.NotificationCard
+import io.github.ztrahmet.atacampussafety.utils.Resource
 
 @Composable
 fun AdminScreen(
@@ -52,7 +56,7 @@ fun AdminScreen(
         // Emergency Broadcast Button
         item {
             Button(
-                onClick = { /* TODO: Implement Broadcast Dialog */ },
+                onClick = { /* Broadcast Click Action */ },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -74,6 +78,97 @@ fun AdminScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onError
                 )
+            }
+        }
+
+        // Work Queue Header
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Active",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                // Show count badge if data is loaded
+                if (inReviewState is Resource.Success) {
+                    val count = inReviewState.data?.size ?: 0
+                    if (count > 0) {
+                        Badge(containerColor = MaterialTheme.colorScheme.primaryContainer) {
+                            Text(
+                                text = count.toString(),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // The List (Only IN_REVIEW items)
+        when (val state = inReviewState) {
+            is Resource.Loading -> {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+
+            is Resource.Error -> {
+                item {
+                    Text(
+                        text = "Error: ${state.message}",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+            is Resource.Success -> {
+                val list = state.data ?: emptyList()
+                if (list.isEmpty()) {
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(24.dp)
+                                    .fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "No active investigations.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(list) { notification ->
+                        NotificationCard(
+                            notification = notification,
+                            onClick = { onNavigateToDetail(notification.id) }
+                        )
+                    }
+                }
             }
         }
     }
