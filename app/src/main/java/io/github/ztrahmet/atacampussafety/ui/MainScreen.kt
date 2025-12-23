@@ -22,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.ztrahmet.atacampussafety.data.model.Role
+import io.github.ztrahmet.atacampussafety.ui.admin.AdminScreen
 import io.github.ztrahmet.atacampussafety.ui.auth.LoginScreen
 import io.github.ztrahmet.atacampussafety.ui.auth.RegisterScreen
 import io.github.ztrahmet.atacampussafety.ui.create.CreateScreen
@@ -107,13 +108,16 @@ fun MainScreen(
                     }
                 )
             }
+            composable(Screen.Admin.route) {
+                AdminScreen(
+                    onNavigateToDetail = { id ->
+                        navController.navigate(Screen.NotificationDetail.createRoute(id))
+                    }
+                )
+            }
 
             // PLACEHOLDERS (For now)
             composable(Screen.Map.route) { PlaceholderScreen("Map Screen") }
-            composable(Screen.AdminDashboard.route) {
-                if (userRole == Role.ADMIN) PlaceholderScreen("Admin Dashboard")
-                else PlaceholderScreen("Access Denied")
-            }
         }
     }
 }
