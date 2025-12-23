@@ -10,6 +10,7 @@ package io.github.ztrahmet.atacampussafety.ui.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.ztrahmet.atacampussafety.data.model.User
+import io.github.ztrahmet.atacampussafety.ui.components.NotificationCard
+import io.github.ztrahmet.atacampussafety.utils.Resource
 
 @Composable
 fun ProfileScreen(
@@ -93,6 +96,62 @@ fun ProfileScreen(
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     SettingsSwitchItem("Security Alerts", notifySecurity) { notifySecurity = it }
                     SettingsSwitchItem("Health Updates", notifyHealth) { notifyHealth = it }
+                }
+            }
+        }
+
+        // Followed Notifications
+        item {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Followed Incidents",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        when (val state = followedState) {
+            is Resource.Loading -> {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+
+            is Resource.Error -> {
+                item {
+                    Text(
+                        text = "Error: ${state.message}",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+            is Resource.Success -> {
+                val list = state.data ?: emptyList()
+                if (list.isEmpty()) {
+                    item {
+                        Text(
+                            text = "You are not following any incidents yet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    items(list) { notification ->
+                        NotificationCard(
+                            notification = notification,
+                            onClick = { onNavigateToDetail(notification.id) }
+                        )
+                    }
                 }
             }
         }
