@@ -32,8 +32,10 @@ class ProfileViewModel @Inject constructor(
     val currentUser = sessionManager.currentUser
 
     // Followed Notifications State
-    private val _followedNotifications = MutableStateFlow<Resource<List<Notification>>>(Resource.Loading())
-    val followedNotifications: StateFlow<Resource<List<Notification>>> = _followedNotifications.asStateFlow()
+    private val _followedNotifications =
+        MutableStateFlow<Resource<List<Notification>>>(Resource.Loading())
+    val followedNotifications: StateFlow<Resource<List<Notification>>> =
+        _followedNotifications.asStateFlow()
 
     init {
         loadFollowedNotifications()
@@ -49,6 +51,27 @@ class ProfileViewModel @Inject constructor(
             }
         } else {
             _followedNotifications.value = Resource.Error("User not logged in")
+        }
+    }
+
+    fun updateSettings(isFollowedToggle: Boolean, newValue: Boolean) {
+        val user = currentUser.value ?: return
+
+        // Update local session immediately for instant UI feedback
+        val updatedUser = if (isFollowedToggle) {
+            user.copy(notifyFollowed = newValue)
+        } else {
+            user.copy(notifyEmergency = newValue)
+        }
+        sessionManager.setUser(updatedUser) // Updates currentUser Flow
+
+        // Background Sync
+        viewModelScope.launch {
+            repository.updateUserPreferences(
+                user.uid,
+                updatedUser.notifyFollowed,
+                updatedUser.notifyEmergency
+            )
         }
     }
 

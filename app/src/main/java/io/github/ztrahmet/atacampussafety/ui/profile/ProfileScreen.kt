@@ -35,12 +35,9 @@ fun ProfileScreen(
     onNavigateToDetail: (String) -> Unit,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
+    // Collect Real Data
     val user by viewModel.currentUser.collectAsState()
     val followedState by viewModel.followedNotifications.collectAsState()
-
-    // Local state for Notification Settings (Development)
-    var notifySecurity by remember { mutableStateOf(true) }
-    var notifyHealth by remember { mutableStateOf(true) }
 
     LazyColumn(
         modifier = Modifier
@@ -94,8 +91,29 @@ fun ProfileScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    SettingsSwitchItem("Security Alerts", notifySecurity) { notifySecurity = it }
-                    SettingsSwitchItem("Health Updates", notifyHealth) { notifyHealth = it }
+                    // Followed Updates
+                    SettingsSwitchItem(
+                        title = "Followed Updates",
+                        checked = user?.notifyFollowed == true,
+                        onCheckedChange = {
+                            viewModel.updateSettings(
+                                isFollowedToggle = true,
+                                newValue = it
+                            )
+                        }
+                    )
+
+                    // Emergency Alerts
+                    SettingsSwitchItem(
+                        title = "Emergency Alerts",
+                        checked = user?.notifyEmergency == true,
+                        onCheckedChange = {
+                            viewModel.updateSettings(
+                                isFollowedToggle = false,
+                                newValue = it
+                            )
+                        }
+                    )
                 }
             }
         }
