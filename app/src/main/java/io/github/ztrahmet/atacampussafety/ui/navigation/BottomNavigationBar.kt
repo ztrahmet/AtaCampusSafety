@@ -35,7 +35,7 @@ fun BottomNavigationBar(
     )
 
     if (userRole == Role.ADMIN) {
-        items.add(Screen.AdminDashboard to Icons.Default.AdminPanelSettings)
+        items.add(Screen.Admin to Icons.Default.AdminPanelSettings)
     }
 
     NavigationBar {
