@@ -9,12 +9,16 @@ package io.github.ztrahmet.atacampussafety.ui.admin
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import io.github.ztrahmet.atacampussafety.ui.admin.components.DashboardStatsRow
 
 @Composable
 fun AdminScreen(
@@ -40,6 +44,37 @@ fun AdminScreen(
             )
         }
 
-        // Placeholder for content
+        // Stats Row
+        item {
+            DashboardStatsRow(counts = stats)
+        }
+
+        // Emergency Broadcast Button
+        item {
+            Button(
+                onClick = { /* TODO: Implement Broadcast Dialog */ },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error
+                ),
+                elevation = ButtonDefaults.buttonElevation(4.dp)
+            ) {
+                Icon(
+                    Icons.Default.Campaign,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onError
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    "EMERGENCY BROADCAST",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onError
+                )
+            }
+        }
     }
 }
