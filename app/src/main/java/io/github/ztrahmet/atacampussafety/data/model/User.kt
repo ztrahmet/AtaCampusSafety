@@ -12,7 +12,9 @@ data class User(
     val name: String = "",
     val email: String = "",
     val role: Role = Role.USER, // Default role
-    val department: String = ""
+    val department: String = "",
+    val notifyFollowed: Boolean = true,
+    val notifyEmergency: Boolean = true
 )
 
 /**

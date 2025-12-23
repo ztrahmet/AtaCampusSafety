@@ -54,6 +54,8 @@ class SessionManager @Inject constructor(
             putString("email", user.email)
             putString("role", user.role.name) // Save Enum as String
             putString("department", user.department)
+            putBoolean("notifyFollowed", user.notifyFollowed)
+            putBoolean("notifyEmergency", user.notifyEmergency)
             apply()
         }
     }
@@ -64,6 +66,8 @@ class SessionManager @Inject constructor(
         val email = prefs.getString("email", null)
         val roleStr = prefs.getString("role", "USER")
         val department = prefs.getString("department", "")
+        val notifyFollowed = prefs.getBoolean("notifyFollowed", true)
+        val notifyEmergency = prefs.getBoolean("notifyEmergency", true)
 
         if (uid == null || name == null || email == null) return null
 
@@ -76,7 +80,9 @@ class SessionManager @Inject constructor(
             } catch (e: Exception) {
                 Role.USER
             },
-            department = department ?: ""
+            department = department ?: "",
+            notifyFollowed = notifyFollowed,
+            notifyEmergency = notifyEmergency
         )
     }
 }

@@ -18,6 +18,11 @@ interface FirestoreRepository {
     // User Operations
     suspend fun saveUser(user: User): Resource<Boolean>
     suspend fun getUser(uid: String): Resource<User>
+    suspend fun updateUserPreferences(
+        userId: String,
+        notifyFollowed: Boolean,
+        notifyEmergency: Boolean
+    ): Resource<Boolean>
 
     // Notification Operations
     suspend fun addNotification(notification: Notification): Resource<Boolean>
