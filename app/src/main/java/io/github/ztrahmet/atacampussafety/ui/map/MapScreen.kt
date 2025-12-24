@@ -116,6 +116,90 @@ fun MapPin(notification: Notification) {
     }
 }
 
+@Composable
+fun MapInfoCard(
+    notification: Notification,
+    onClose: () -> Unit,
+    onDetailClick: () -> Unit
+) {
+    val color = getNotificationColor(notification.type)
+    val icon = getNotificationIcon(notification.type)
+
+    val timeAgo = try {
+        DateUtils.getRelativeTimeSpanString(
+            notification.timestamp.time,
+            System.currentTimeMillis(),
+            DateUtils.MINUTE_IN_MILLIS
+        ).toString()
+    } catch (e: Exception) {
+        "Just now"
+    }
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.size(20.dp) // Slightly larger size for visibility
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = notification.type.name.replace("_", " "),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = color,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
+                    Icon(Icons.Default.Close, "Close")
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                text = notification.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(4.dp))
+
+            Text(
+                text = timeAgo,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            Button(
+                onClick = onDetailClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Text("View Details", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
 // Helper to convert Compose Color to Hex String
 fun Color.toHex(): String {
     return String.format("#%06X", (0xFFFFFF and this.toArgb()))
