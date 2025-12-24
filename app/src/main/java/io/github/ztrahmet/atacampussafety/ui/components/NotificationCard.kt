@@ -148,14 +148,14 @@ fun getNotificationIcon(type: NotificationType): ImageVector {
 
 fun getNotificationColor(type: NotificationType): Color {
     return when (type) {
-        NotificationType.HEALTH -> Color(0xFF388E3C)
-        NotificationType.SECURITY -> Color(0xFF2F4AD3)
-        NotificationType.NATURAL_DISASTER -> Color(0xFFF57C00)
-        NotificationType.FIRE -> Color(0xFFD32F2F)
-        NotificationType.THEFT -> Color(0xFFE91E63)
-        NotificationType.HARASSMENT -> Color(0xFF7B1FA2)
-        NotificationType.LOST_AND_FOUND -> Color(0xFF8BC34A)
-        NotificationType.TECHNICAL_ISSUE -> Color(0xFF009688)
-        NotificationType.OTHER -> Color(0xFF5D4037)
+        NotificationType.HEALTH -> Color(0xFF30C21D)
+        NotificationType.SECURITY -> Color(0xFF2659FF)
+        NotificationType.NATURAL_DISASTER -> Color(0xFFE39922)
+        NotificationType.FIRE -> Color(0xFFFF2626)
+        NotificationType.THEFT -> Color(0xFFFF26F8)
+        NotificationType.HARASSMENT -> Color(0xFF7D26FF)
+        NotificationType.LOST_AND_FOUND -> Color(0xFF8FB51B)
+        NotificationType.TECHNICAL_ISSUE -> Color(0xFF1DBF71)
+        NotificationType.OTHER -> Color(0xFF1FB9D1)
     }
 }
