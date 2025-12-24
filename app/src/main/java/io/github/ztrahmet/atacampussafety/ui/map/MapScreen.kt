@@ -8,6 +8,11 @@ package io.github.ztrahmet.atacampussafety.ui.map
  */
 
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -54,6 +59,10 @@ fun MapScreen(
 
     // UI States
     var selectedNotification by remember { mutableStateOf<Notification?>(null) }
+    var activeNotification by remember { mutableStateOf<Notification?>(null) }
+    if (selectedNotification != null) {
+        activeNotification = selectedNotification
+    }
 
     var currentFilter by remember { mutableStateOf(MapFilter.ACTIVE) }
 
@@ -149,6 +158,24 @@ fun MapScreen(
         // Loading Indicator
         if (state is Resource.Loading) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        }
+
+        // Info Card
+        AnimatedVisibility(
+            visible = selectedNotification != null,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        ) {
+            activeNotification?.let { note ->
+                MapInfoCard(
+                    notification = note,
+                    onClose = { selectedNotification = null },
+                    onDetailClick = { onNavigateToDetail(note.id) }
+                )
+            }
         }
     }
 }
