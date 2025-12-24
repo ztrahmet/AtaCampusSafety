@@ -9,6 +9,7 @@ package io.github.ztrahmet.atacampussafety.ui.auth
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
@@ -29,6 +30,7 @@ import io.github.ztrahmet.atacampussafety.utils.Resource
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
     onNavigateToRegister: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     var email by remember { mutableStateOf("") }
@@ -99,7 +101,13 @@ fun LoginScreen(
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        // Forgot Password
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onNavigateToForgotPassword) {
+                Text("Forgot Password?")
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Login Button
         Button(

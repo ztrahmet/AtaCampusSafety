@@ -101,7 +101,7 @@ class AuthViewModel @Inject constructor(
             }
         }
     }
-    
+
     fun resetPassword(email: String) {
         if (email.isBlank()) {
             _resetPasswordState.value = Resource.Error("Please enter your email address.")
