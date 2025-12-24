@@ -38,6 +38,13 @@ import io.github.ztrahmet.atacampussafety.ui.components.getNotificationColor
 import io.github.ztrahmet.atacampussafety.ui.components.getNotificationIcon
 import io.github.ztrahmet.atacampussafety.utils.Resource
 
+// Enum for local filter state
+enum class MapFilter(val label: String) {
+    ACTIVE("Active"),       // OPEN + IN_REVIEW
+    OPEN("Open"),           // OPEN only
+    IN_REVIEW("In Review")  // IN_REVIEW only
+}
+
 @Composable
 fun MapScreen(
     onNavigateToDetail: (String) -> Unit,
@@ -48,10 +55,36 @@ fun MapScreen(
     // UI States
     var selectedNotification by remember { mutableStateOf<Notification?>(null) }
 
+    var currentFilter by remember { mutableStateOf(MapFilter.ACTIVE) }
+
     // Initial Camera Position
     val campusPosition = LatLng(39.899453, 41.244151)
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(campusPosition, 15f)
+    }
+
+    // Filters
+    val displayedNotifications = remember(state, currentFilter) {
+        if (state is Resource.Success) {
+            state.data?.filter { note ->
+                when (currentFilter) {
+                    MapFilter.ACTIVE -> note.status == NotificationStatus.OPEN || note.status == NotificationStatus.IN_REVIEW
+                    MapFilter.OPEN -> note.status == NotificationStatus.OPEN
+                    MapFilter.IN_REVIEW -> note.status == NotificationStatus.IN_REVIEW
+                }
+            } ?: emptyList()
+        } else emptyList()
+    }
+
+    val colorScheme = MaterialTheme.colorScheme
+
+    // Generate the style dynamically
+    val mapProperties = remember(colorScheme) {
+        val jsonStyle = generateMaterialMapStyle(colorScheme)
+        MapProperties(
+            isMyLocationEnabled = true,
+            mapStyleOptions = MapStyleOptions(jsonStyle)
+        )
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -85,6 +118,31 @@ fun MapScreen(
                         }
                     }
                 }
+            }
+        }
+
+        // Filter Row
+        LazyRow(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(MapFilter.entries) { filter ->
+                val isSelected = currentFilter == filter
+                ElevatedFilterChip(
+                    selected = isSelected,
+                    onClick = { currentFilter = filter },
+                    label = { Text(filter.label) },
+                    leadingIcon = if (isSelected) {
+                        { Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp)) }
+                    } else null,
+                    colors = FilterChipDefaults.elevatedFilterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                )
             }
         }
 
