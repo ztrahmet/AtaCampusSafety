@@ -102,11 +102,24 @@ fun LoginScreen(
         )
 
         // Forgot Password
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onNavigateToForgotPassword) {
-                Text("Forgot Password?")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            Arrangement.End
+        ) {
+            TextButton(
+                onClick = onNavigateToForgotPassword,
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                Text(
+                    text = "Forgot Password?",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
+
         Spacer(modifier = Modifier.height(8.dp))
 
         // Login Button

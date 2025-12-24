@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
@@ -107,13 +108,14 @@ class AuthViewModel @Inject constructor(
             _resetPasswordState.value = Resource.Error("Please enter your email address.")
             return
         }
+
         viewModelScope.launch {
             _resetPasswordState.value = Resource.Loading()
             try {
                 auth.sendPasswordResetEmail(email).await()
                 _resetPasswordState.value = Resource.Success(true)
             } catch (e: Exception) {
-                _resetPasswordState.value = Resource.Error(e.localizedMessage ?: "Error")
+                _resetPasswordState.value = Resource.Error(e.localizedMessage ?: "Unknown error")
             }
         }
     }
