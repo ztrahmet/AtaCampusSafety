@@ -27,6 +27,7 @@ import io.github.ztrahmet.atacampussafety.ui.auth.LoginScreen
 import io.github.ztrahmet.atacampussafety.ui.auth.RegisterScreen
 import io.github.ztrahmet.atacampussafety.ui.create.CreateScreen
 import io.github.ztrahmet.atacampussafety.ui.home.HomeScreen
+import io.github.ztrahmet.atacampussafety.ui.map.MapScreen
 import io.github.ztrahmet.atacampussafety.ui.navigation.BottomNavigationBar
 import io.github.ztrahmet.atacampussafety.ui.navigation.Screen
 import io.github.ztrahmet.atacampussafety.ui.profile.ProfileScreen
@@ -116,8 +117,14 @@ fun MainScreen(
                 )
             }
 
-            // PLACEHOLDERS (For now)
-            composable(Screen.Map.route) { PlaceholderScreen("Map Screen") }
+            // MAP
+            composable(Screen.Map.route) {
+                MapScreen(
+                    onNavigateToDetail = { id ->
+                        navController.navigate(Screen.NotificationDetail.createRoute(id))
+                    }
+                )
+            }
         }
     }
 }
