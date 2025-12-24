@@ -56,7 +56,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation("io.coil-kt:coil-compose:2.5.0")
+    implementation(libs.coil.compose)
 
     // Test
     testImplementation(libs.junit)
@@ -85,7 +85,7 @@ dependencies {
     // --- MAPS ---
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)
-    implementation("com.google.android.gms:play-services-location:21.0.1")
+    implementation(libs.play.services.location)
 
     // --- ICONS ---
     implementation(libs.androidx.compose.material.icons.extended)
