@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.storage)
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.functions)
 
     // --- DEPENDENCY INJECTION (HILT) ---
     implementation(libs.hilt.android)
