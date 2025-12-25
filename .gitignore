@@ -32,6 +32,10 @@ render.experimental.xml
 # Firebase Configuration File
 google-services.json
 
+# Firebase cache
+.firebase/
+firebase-debug.log
+
 # ------------- OTHER -------------
 # Unnecessary system file for Mac users
 .DS_Store
