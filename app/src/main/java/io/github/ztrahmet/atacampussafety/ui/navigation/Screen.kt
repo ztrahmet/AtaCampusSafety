@@ -15,6 +15,8 @@ sealed class Screen(val route: String) {
     data object Login : Screen("login_screen")
     data object Register : Screen("register_screen")
 
+    object ForgotPassword : Screen("forgot_password")
+
     // Core Features
     data object Home : Screen("home_screen")
     data object Map : Screen("map_screen")

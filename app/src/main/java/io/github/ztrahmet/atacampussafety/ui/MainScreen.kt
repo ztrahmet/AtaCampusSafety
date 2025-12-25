@@ -23,6 +23,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.ztrahmet.atacampussafety.data.model.Role
 import io.github.ztrahmet.atacampussafety.ui.admin.AdminScreen
+import io.github.ztrahmet.atacampussafety.ui.auth.ForgotPasswordScreen
 import io.github.ztrahmet.atacampussafety.ui.auth.LoginScreen
 import io.github.ztrahmet.atacampussafety.ui.auth.RegisterScreen
 import io.github.ztrahmet.atacampussafety.ui.create.CreateScreen
@@ -51,7 +52,7 @@ fun MainScreen(
 
     Scaffold(
         bottomBar = {
-            if (currentRoute != Screen.Login.route && currentRoute != Screen.Register.route) {
+            if (currentRoute != Screen.Login.route && currentRoute != Screen.Register.route && currentRoute != Screen.ForgotPassword.route) {
                 BottomNavigationBar(navController, userRole)
             }
         }
@@ -69,7 +70,8 @@ fun MainScreen(
                     }
                 }, onNavigateToRegister = {
                     navController.navigate(Screen.Register.route)
-                })
+                }, onNavigateToForgotPassword = { navController.navigate(Screen.ForgotPassword.route) }
+                )
             }
 
             composable(Screen.Register.route) {
@@ -80,6 +82,12 @@ fun MainScreen(
                 }, onNavigateToLogin = {
                     navController.popBackStack()
                 })
+            }
+
+            composable(Screen.ForgotPassword.route) {
+                ForgotPasswordScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
 
             // HOME & CREATE
