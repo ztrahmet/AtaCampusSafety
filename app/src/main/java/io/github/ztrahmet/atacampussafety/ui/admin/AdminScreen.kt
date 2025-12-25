@@ -7,6 +7,7 @@ package io.github.ztrahmet.atacampussafety.ui.admin
  * License: MIT License
  */
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,6 +33,11 @@ fun AdminScreen(
 ) {
     val stats by viewModel.stats.collectAsState()
     val inReviewState by viewModel.inReviewNotifications.collectAsState()
+
+    // Context for the Toast
+    val context = LocalContext.current
+
+    var showDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -56,7 +63,7 @@ fun AdminScreen(
         // Emergency Broadcast Button
         item {
             Button(
-                onClick = { /* Broadcast Click Action */ },
+                onClick = { showDialog = true },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -171,5 +178,19 @@ fun AdminScreen(
                 }
             }
         }
+    }
+    // The Dialog Logic
+    if (showDialog) {
+        BroadcastDialog(
+            onDismiss = { showDialog = false },
+            onSend = { message ->
+                showDialog = false // Close immediately
+
+                // Toast callback
+                viewModel.sendBroadcast(message) { resultMessage ->
+                    Toast.makeText(context, resultMessage, Toast.LENGTH_LONG).show()
+                }
+            }
+        )
     }
 }
