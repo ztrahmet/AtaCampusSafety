@@ -8,8 +8,10 @@ package io.github.ztrahmet.atacampussafety
  */
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.ztrahmet.atacampussafety.ui.MainScreen
 import io.github.ztrahmet.atacampussafety.ui.theme.AtaCampusSafetyTheme
@@ -18,6 +20,15 @@ import io.github.ztrahmet.atacampussafety.ui.theme.AtaCampusSafetyTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Subscribe to Emergency Channel on startup
+        FirebaseMessaging.getInstance().subscribeToTopic("emergency")
+            .addOnCompleteListener { task ->
+                if (!task.isSuccessful) {
+                    Log.w("FCM", "Subscribe failed")
+                }
+            }
+
         setContent {
             AtaCampusSafetyTheme { MainScreen() }
         }
