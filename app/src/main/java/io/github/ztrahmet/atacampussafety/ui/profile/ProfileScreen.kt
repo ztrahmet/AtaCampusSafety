@@ -90,28 +90,14 @@ fun ProfileScreen(
                 elevation = CardDefaults.cardElevation(2.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    // Followed Updates
-                    SettingsSwitchItem(
-                        title = "Followed Updates",
-                        checked = user?.notifyFollowed == true,
-                        onCheckedChange = {
-                            viewModel.updateSettings(
-                                isFollowedToggle = true,
-                                newValue = it
-                            )
-                        }
-                    )
 
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     // Emergency Alerts
                     SettingsSwitchItem(
                         title = "Emergency Alerts",
                         checked = user?.notifyEmergency == true,
-                        onCheckedChange = {
-                            viewModel.updateSettings(
-                                isFollowedToggle = false,
-                                newValue = it
-                            )
+                        onCheckedChange = { isEnabled ->
+                            viewModel.toggleEmergencyAlerts(isEnabled)
                         }
                     )
                 }
@@ -193,14 +179,14 @@ fun UserInfoCard(user: User) {
                 modifier = Modifier
                     .size(80.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.inversePrimary),
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.Person,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
 

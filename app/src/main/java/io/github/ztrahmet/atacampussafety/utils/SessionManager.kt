@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
+import androidx.core.content.edit
 
 @Singleton
 class SessionManager @Inject constructor(
@@ -38,7 +39,7 @@ class SessionManager @Inject constructor(
 
     fun clearSession() {
         _currentUser.value = null
-        prefs.edit().clear().apply() // Wipe storage on logout
+        prefs.edit { clear() } // Wipe storage on logout
     }
 
     fun getCurrentUserId(): String? = _currentUser.value?.uid
@@ -54,7 +55,6 @@ class SessionManager @Inject constructor(
             putString("email", user.email)
             putString("role", user.role.name) // Save Enum as String
             putString("department", user.department)
-            putBoolean("notifyFollowed", user.notifyFollowed)
             putBoolean("notifyEmergency", user.notifyEmergency)
             apply()
         }
@@ -66,7 +66,6 @@ class SessionManager @Inject constructor(
         val email = prefs.getString("email", null)
         val roleStr = prefs.getString("role", "USER")
         val department = prefs.getString("department", "")
-        val notifyFollowed = prefs.getBoolean("notifyFollowed", true)
         val notifyEmergency = prefs.getBoolean("notifyEmergency", true)
 
         if (uid == null || name == null || email == null) return null
@@ -81,7 +80,6 @@ class SessionManager @Inject constructor(
                 Role.USER
             },
             department = department ?: "",
-            notifyFollowed = notifyFollowed,
             notifyEmergency = notifyEmergency
         )
     }

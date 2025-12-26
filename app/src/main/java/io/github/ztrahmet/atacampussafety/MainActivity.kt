@@ -7,9 +7,14 @@ package io.github.ztrahmet.atacampussafety
  * License: MIT License
  */
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.ztrahmet.atacampussafety.ui.MainScreen
 import io.github.ztrahmet.atacampussafety.ui.theme.AtaCampusSafetyTheme
@@ -18,8 +23,32 @@ import io.github.ztrahmet.atacampussafety.ui.theme.AtaCampusSafetyTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        askPermissions()
+
         setContent {
             AtaCampusSafetyTheme { MainScreen() }
         }
+    }
+
+    private fun askPermissions() {
+        // Register the launcher
+        val launcher = registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+        ) { }
+
+        // Permissions
+        val permissions = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+ permission
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        // Launch
+        launcher.launch(permissions.toTypedArray())
     }
 }

@@ -9,13 +9,17 @@ package io.github.ztrahmet.atacampussafety.ui.admin
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.functions.FirebaseFunctions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.ztrahmet.atacampussafety.data.model.Notification
 import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
 import io.github.ztrahmet.atacampussafety.data.repository.FirestoreRepository
 import io.github.ztrahmet.atacampussafety.utils.Resource
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,8 +34,13 @@ class AdminViewModel @Inject constructor(
     val stats: StateFlow<Map<NotificationStatus, Int>> = _stats.asStateFlow()
 
     // Work Queue State (In Review items only)
-    private val _inReviewNotifications = MutableStateFlow<Resource<List<Notification>>>(Resource.Loading())
-    val inReviewNotifications: StateFlow<Resource<List<Notification>>> = _inReviewNotifications.asStateFlow()
+    private val _inReviewNotifications =
+        MutableStateFlow<Resource<List<Notification>>>(Resource.Loading())
+    val inReviewNotifications: StateFlow<Resource<List<Notification>>> =
+        _inReviewNotifications.asStateFlow()
+
+    // Firebase Functions Instance
+    private val functions = FirebaseFunctions.getInstance()
 
     init {
         loadDashboardData()
@@ -52,14 +61,34 @@ class AdminViewModel @Inject constructor(
                         val inReview = list.filter { it.status == NotificationStatus.IN_REVIEW }
                         _inReviewNotifications.value = Resource.Success(inReview)
                     }
+
                     is Resource.Error -> {
-                        _inReviewNotifications.value = Resource.Error(result.message ?: "Error loading data")
+                        _inReviewNotifications.value =
+                            Resource.Error(result.message ?: "Error loading data")
                     }
+
                     is Resource.Loading -> {
                         _inReviewNotifications.value = Resource.Loading()
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Calls the 'sendEmergencyBroadcast' Cloud Function.
+     */
+    fun sendBroadcast(message: String, onResult: (String) -> Unit) {
+        val data = hashMapOf("message" to message)
+
+        functions
+            .getHttpsCallable("sendEmergencyBroadcast")
+            .call(data)
+            .addOnSuccessListener {
+                onResult("Broadcast Sent!")
+            }
+            .addOnFailureListener { e ->
+                onResult("Broadcast Failed: ${e.message}")
+            }
     }
 }
