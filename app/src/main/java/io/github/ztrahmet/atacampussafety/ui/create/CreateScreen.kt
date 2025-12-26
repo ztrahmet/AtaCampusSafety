@@ -151,6 +151,7 @@ fun CreateScreen(
             isLoading = submissionState is Resource.Loading,
             onSubmitClick = viewModel::submitReport,
             onImageClick = { showImageSourceDialog = true },
+            onImageRemoveClick = { viewModel.onImageSelected(null) },
             onLocationClick = {
                 if (locationCoordinates != null) {
                     viewModel.clearLocation()

@@ -23,20 +23,31 @@ import coil.compose.AsyncImage
 
 @Composable
 fun ImageHeader(imageUrl: String?) {
-    Box(
-        modifier = Modifier
+    val modifier = if (!imageUrl.isNullOrEmpty()) {
+        Modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
+    } else {
+        Modifier
             .fillMaxWidth()
             .height(250.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+    }
+
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         if (!imageUrl.isNullOrEmpty()) {
             AsyncImage(
                 model = imageUrl,
                 contentDescription = "Incident Image",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Min 250dp to keep impact, Max 500dp to ensure content below is reachable
+                    .heightIn(min = 250.dp, max = 500.dp),
+                contentScale = ContentScale.FillWidth
             )
         } else {
+            // Placeholder View
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally

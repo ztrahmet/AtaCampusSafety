@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,6 +47,7 @@ fun ReportFormContent(
     selectedImageUri: Uri?,
     onLocationClick: () -> Unit,
     onImageClick: () -> Unit,
+    onImageRemoveClick: () -> Unit,
     isLoading: Boolean,
     onSubmitClick: () -> Unit
 ) {
@@ -75,7 +78,10 @@ fun ReportFormContent(
 
         // Image Preview
         if (selectedImageUri != null) {
-            ImagePreviewCard(uri = selectedImageUri)
+            ImagePreviewCard(
+                uri = selectedImageUri,
+                onRemoveClick = onImageRemoveClick
+            )
         }
 
         // Submit Action
@@ -265,7 +271,10 @@ private fun AttachmentToggleButton(
 }
 
 @Composable
-fun ImagePreviewCard(uri: Uri) {
+fun ImagePreviewCard(
+    uri: Uri,
+    onRemoveClick: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -273,14 +282,35 @@ fun ImagePreviewCard(uri: Uri) {
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
-        Image(
-            painter = rememberAsyncImagePainter(uri),
-            contentDescription = "Selected Image",
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 400.dp),
-            contentScale = ContentScale.FillWidth
-        )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = rememberAsyncImagePainter(uri),
+                contentDescription = "Selected Image",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp),
+                contentScale = ContentScale.FillWidth
+            )
+            // Remove Button
+            FilledIconButton(
+                onClick = onRemoveClick,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .size(32.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Remove Image",
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     }
 }
 
