@@ -28,7 +28,7 @@ import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
 import io.github.ztrahmet.atacampussafety.ui.detail.components.AdminStatusControl
 import io.github.ztrahmet.atacampussafety.ui.detail.components.CompactInfoRow
 import io.github.ztrahmet.atacampussafety.ui.detail.components.ImageHeader
-import io.github.ztrahmet.atacampussafety.ui.detail.components.StatusBadge
+import io.github.ztrahmet.atacampussafety.ui.components.StatusBadge
 import io.github.ztrahmet.atacampussafety.utils.Resource
 import java.text.SimpleDateFormat
 import java.util.*
