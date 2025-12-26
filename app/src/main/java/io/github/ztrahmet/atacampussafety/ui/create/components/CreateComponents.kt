@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
@@ -79,6 +80,9 @@ fun ReportFormContent(
 
         // Submit Action
         SubmitButton(isLoading = isLoading, onClick = onSubmitClick)
+
+        // Bottom Spacing for scrolling
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
@@ -150,24 +154,49 @@ fun ReportFormFields(
     description: String,
     onDescriptionChange: (String) -> Unit
 ) {
+
+    val TITLE_LIMIT = 50
+    val DESC_LIMIT = 220
+
     OutlinedTextField(
         value = title,
-        onValueChange = onTitleChange,
+        onValueChange = {
+            if (it.length <= TITLE_LIMIT) onTitleChange(it)
+        },
         label = { Text("Title") },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(12.dp),
+        // Adding Counter
+        supportingText = {
+            Text(
+                text = "${title.length} / $TITLE_LIMIT",
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     )
-
     OutlinedTextField(
         value = description,
-        onValueChange = onDescriptionChange,
+        onValueChange = {
+            if (it.length <= DESC_LIMIT) onDescriptionChange(it)
+        },
         label = { Text("Description") },
         modifier = Modifier
             .fillMaxWidth()
             .height(150.dp),
         maxLines = 5,
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(12.dp),
+        // Adding Counter
+        supportingText = {
+            Text(
+                text = "${description.length} / $DESC_LIMIT",
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     )
 }
 
