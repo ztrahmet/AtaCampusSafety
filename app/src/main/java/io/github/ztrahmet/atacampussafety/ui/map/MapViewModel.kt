@@ -38,9 +38,7 @@ class MapViewModel @Inject constructor(
                 if (result is Resource.Success) {
                     // Filters
                     val validLocations = result.data?.filter {
-                        it.latitude != null &&
-                                it.longitude != null &&
-                                it.status != NotificationStatus.RESOLVED
+                        it.latitude != null && it.longitude != null
                     } ?: emptyList()
 
                     _mapState.value = Resource.Success(validLocations)

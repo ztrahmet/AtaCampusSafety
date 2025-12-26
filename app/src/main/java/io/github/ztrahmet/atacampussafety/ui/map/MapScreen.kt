@@ -42,7 +42,8 @@ import io.github.ztrahmet.atacampussafety.utils.Resource
 enum class MapFilter(val label: String) {
     ACTIVE("Active"),       // OPEN + IN_REVIEW
     OPEN("Open"),           // OPEN only
-    IN_REVIEW("In Review")  // IN_REVIEW only
+    IN_REVIEW("In Review"), // IN_REVIEW only
+    RESOLVED("Resolved")    // RESOLVED only
 }
 
 @Composable
@@ -80,13 +81,30 @@ fun MapScreen(
     // Filters
     val displayedNotifications = remember(state, currentFilter) {
         if (state is Resource.Success) {
-            state.data?.filter { note ->
+            val allNotifications = state.data ?: emptyList()
+
+            val filtered = allNotifications.filter { note ->
                 when (currentFilter) {
                     MapFilter.ACTIVE -> note.status == NotificationStatus.OPEN || note.status == NotificationStatus.IN_REVIEW
                     MapFilter.OPEN -> note.status == NotificationStatus.OPEN
                     MapFilter.IN_REVIEW -> note.status == NotificationStatus.IN_REVIEW
+                    MapFilter.RESOLVED -> note.status == NotificationStatus.RESOLVED
                 }
-            } ?: emptyList()
+            }
+
+            // Force Show Focused Item
+            if (focusNotificationId != null) {
+                val focusedItem = allNotifications.find { it.id == focusNotificationId }
+                // If the focused item exists but isn't in the current filter list, add it temporarily
+                if (focusedItem != null && !filtered.contains(focusedItem)) {
+                    filtered + focusedItem
+                } else {
+                    filtered
+                }
+            } else {
+                filtered
+            }
+
         } else emptyList()
     }
 
@@ -154,7 +172,7 @@ fun MapScreen(
         LazyRow(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp),
+                .padding(bottom = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(MapFilter.entries) { filter ->
