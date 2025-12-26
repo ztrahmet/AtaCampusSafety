@@ -37,7 +37,7 @@ import java.util.*
 @Composable
 fun NotificationDetailScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToMap: () -> Unit,
+    onNavigateToMap: (String) -> Unit,
     viewModel: NotificationDetailViewModel = hiltViewModel()
 ) {
     val notificationState by viewModel.notificationState.collectAsState()
@@ -257,18 +257,20 @@ fun NotificationDetailScreen(
                                 )
 
                                 Spacer(modifier = Modifier.height(24.dp))
-                                // Map Button
-                                Button(
-                                    onClick = { onNavigateToMap() },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary
-                                    )
-                                ) {
-                                    Icon(Icons.Default.LocationOn, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("View Location on Maps")
+                                if (notification.latitude != null && notification.longitude != null) {
+                                    // Map Button
+                                    Button(
+                                        onClick = { onNavigateToMap(notification.id) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary
+                                        )
+                                    ) {
+                                        Icon(Icons.Default.LocationOn, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("View Location on Maps")
+                                    }
                                 }
                                 // Admin Actions
                                 if (isAdmin) {
@@ -310,7 +312,7 @@ fun NotificationDetailScreen(
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(40.dp))
+                                Spacer(modifier = Modifier.height(32.dp))
                             }
                         }
                     }

@@ -67,13 +67,16 @@ fun MainScreen(
         ) {
             // AUTH
             composable(Screen.Login.route) {
-                LoginScreen(onLoginSuccess = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                }, onNavigateToRegister = {
-                    navController.navigate(Screen.Register.route)
-                }, onNavigateToForgotPassword = { navController.navigate(Screen.ForgotPassword.route) }
+                LoginScreen(
+                    onLoginSuccess = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToRegister = {
+                        navController.navigate(Screen.Register.route)
+                    },
+                    onNavigateToForgotPassword = { navController.navigate(Screen.ForgotPassword.route) }
                 )
             }
 
@@ -129,13 +132,27 @@ fun MainScreen(
             }
 
             // MAP
-            composable(Screen.Map.route) {
+            composable(
+                route = "${Screen.Map.route}?focusId={focusId}",
+                arguments = listOf(
+                    navArgument("focusId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                // Extract the ID
+                val focusId = backStackEntry.arguments?.getString("focusId")
+
                 MapScreen(
                     onNavigateToDetail = { id ->
                         navController.navigate(Screen.NotificationDetail.createRoute(id))
-                    }
+                    },
+                    focusNotificationId = focusId // Pass it to MapScreen
                 )
             }
+
             // NOTIFICATION DETAILS
             composable(
                 route = Screen.NotificationDetail.route,
@@ -143,13 +160,9 @@ fun MainScreen(
             ) {
                 NotificationDetailScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    // When map button is clicked, switch to Map Tab
-                    onNavigateToMap = {
-                        navController.navigate(Screen.Map.route) {
-                            popUpTo(navController.graph.startDestinationId) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                    onNavigateToMap = { id ->
+                        // Pass the ID to the Map route
+                        navController.navigate("${Screen.Map.route}?focusId=$id")
                     }
                 )
             }
