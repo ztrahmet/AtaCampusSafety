@@ -27,6 +27,8 @@ interface FirestoreRepository {
     // Notification Operations
     suspend fun addNotification(notification: Notification): Resource<Boolean>
     suspend fun uploadImage(imageUri: Uri): Resource<String>
+
+    suspend fun getNotification(notificationId: String): Resource<Notification> // fetch single notification for detail view
     fun getNotifications(): Flow<Resource<List<Notification>>> // flow of real time updates
     suspend fun toggleFollowNotification(
         notificationId: String,
@@ -41,4 +43,5 @@ interface FirestoreRepository {
         notificationId: String,
         newStatus: NotificationStatus
     ): Resource<Boolean>
+    suspend fun deleteNotification(notificationId: String): Resource<Boolean>
 }
