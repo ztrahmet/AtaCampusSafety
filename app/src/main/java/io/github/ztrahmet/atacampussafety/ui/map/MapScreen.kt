@@ -7,6 +7,8 @@ package io.github.ztrahmet.atacampussafety.ui.map
  * License: MIT License
  */
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -21,7 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -46,6 +50,18 @@ fun MapScreen(
     viewModel: MapViewModel = hiltViewModel()
 ) {
     val state by viewModel.mapState.collectAsState()
+
+    val context = LocalContext.current
+
+    // Silent location permission check
+    val hasLocationPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
 
     // Selection State
     var selectedNotification by remember { mutableStateOf<Notification?>(null) }
@@ -78,7 +94,7 @@ fun MapScreen(
     val mapProperties = remember(colorScheme) {
         val jsonStyle = generateMaterialMapStyle(colorScheme)
         MapProperties(
-            isMyLocationEnabled = true,
+            isMyLocationEnabled = hasLocationPermission,
             mapStyleOptions = MapStyleOptions(jsonStyle)
         )
     }
@@ -164,7 +180,7 @@ fun MapScreen(
 @Composable
 fun MapPin(notification: Notification) {
     val color = getNotificationColor(notification.type)
-    val icon = getNotificationIcon(notification.type)
+    //val icon = getNotificationIcon(notification.type)
 
     Box(
         contentAlignment = Alignment.TopCenter,
