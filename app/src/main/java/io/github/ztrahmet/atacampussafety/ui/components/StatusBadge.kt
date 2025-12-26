@@ -1,4 +1,4 @@
-package io.github.ztrahmet.atacampussafety.ui.detail.components
+package io.github.ztrahmet.atacampussafety.ui.components
 
 /*
  * Copyright (c) 2025 AtaCampusSafety

@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.ztrahmet.atacampussafety.data.model.Notification
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
-import io.github.ztrahmet.atacampussafety.ui.detail.components.StatusBadge
 import java.text.SimpleDateFormat
 import java.util.Locale
 
