@@ -156,7 +156,7 @@ fun ReportFormFields(
 ) {
 
     val TITLE_LIMIT = 50
-    val DESC_LIMIT = 220
+    val DESC_LIMIT = 500
 
     OutlinedTextField(
         value = title,
@@ -269,15 +269,17 @@ fun ImagePreviewCard(uri: Uri) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp),
+            .wrapContentHeight(),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Image(
             painter = rememberAsyncImagePainter(uri),
             contentDescription = "Selected Image",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 400.dp),
+            contentScale = ContentScale.FillWidth
         )
     }
 }
