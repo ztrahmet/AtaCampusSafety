@@ -72,6 +72,11 @@ fun MapScreen(
     // Filter State
     var currentFilter by remember { mutableStateOf(MapFilter.ACTIVE) }
 
+    // If focusId, only one focused pin and filters off
+    var isSingleViewMode by remember(focusNotificationId) {
+        mutableStateOf(focusNotificationId != null)
+    }
+
     // Initial Camera Position
     val campusPosition = LatLng(39.899453, 41.244151)
     val cameraPositionState = rememberCameraPositionState {
@@ -79,34 +84,28 @@ fun MapScreen(
     }
 
     // Filters
-    val displayedNotifications = remember(state, currentFilter) {
-        if (state is Resource.Success) {
-            val allNotifications = state.data ?: emptyList()
+    val displayedNotifications =
+        remember(state, currentFilter, isSingleViewMode, focusNotificationId) {
+            if (state is Resource.Success) {
+                val allNotifications = state.data ?: emptyList()
 
-            val filtered = allNotifications.filter { note ->
-                when (currentFilter) {
-                    MapFilter.ACTIVE -> note.status == NotificationStatus.OPEN || note.status == NotificationStatus.IN_REVIEW
-                    MapFilter.OPEN -> note.status == NotificationStatus.OPEN
-                    MapFilter.IN_REVIEW -> note.status == NotificationStatus.IN_REVIEW
-                    MapFilter.RESOLVED -> note.status == NotificationStatus.RESOLVED
-                }
-            }
-
-            // Force Show Focused Item
-            if (focusNotificationId != null) {
-                val focusedItem = allNotifications.find { it.id == focusNotificationId }
-                // If the focused item exists but isn't in the current filter list, add it temporarily
-                if (focusedItem != null && !filtered.contains(focusedItem)) {
-                    filtered + focusedItem
+                if (isSingleViewMode && focusNotificationId != null) {
+                    // Single View
+                    allNotifications.filter { it.id == focusNotificationId }
                 } else {
-                    filtered
+                    // Standard Filter
+                    allNotifications.filter { note ->
+                        when (currentFilter) {
+                            MapFilter.ACTIVE -> note.status == NotificationStatus.OPEN || note.status == NotificationStatus.IN_REVIEW
+                            MapFilter.OPEN -> note.status == NotificationStatus.OPEN
+                            MapFilter.IN_REVIEW -> note.status == NotificationStatus.IN_REVIEW
+                            MapFilter.RESOLVED -> note.status == NotificationStatus.RESOLVED
+                        }
+                    }
                 }
-            } else {
-                filtered
-            }
 
-        } else emptyList()
-    }
+            } else emptyList()
+        }
 
     // Position into the given coordinates
     LaunchedEffect(state, focusNotificationId) {
@@ -116,7 +115,7 @@ fun MapScreen(
                 cameraPositionState.move(
                     CameraUpdateFactory.newLatLngZoom(
                         LatLng(target.latitude, target.longitude),
-                        19f
+                        18f
                     )
                 )
             }
@@ -173,13 +172,20 @@ fun MapScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 32.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
             items(MapFilter.entries) { filter ->
-                val isSelected = currentFilter == filter
+                // If in Single View Mode, nothing is selected.
+                val isSelected = !isSingleViewMode && currentFilter == filter
+
                 ElevatedFilterChip(
                     selected = isSelected,
-                    onClick = { currentFilter = filter },
+                    onClick = {
+                        // Exit Single View Mode immediately
+                        isSingleViewMode = false
+                        currentFilter = filter
+                    },
                     label = { Text(filter.label) },
                     leadingIcon = if (isSelected) {
                         { Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp)) }
