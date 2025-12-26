@@ -98,7 +98,7 @@ fun MapScreen(
                 cameraPositionState.move(
                     CameraUpdateFactory.newLatLngZoom(
                         LatLng(target.latitude, target.longitude),
-                        18f
+                        19f
                     )
                 )
             }
