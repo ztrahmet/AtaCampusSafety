@@ -32,6 +32,9 @@ import io.github.ztrahmet.atacampussafety.ui.map.MapScreen
 import io.github.ztrahmet.atacampussafety.ui.navigation.BottomNavigationBar
 import io.github.ztrahmet.atacampussafety.ui.navigation.Screen
 import io.github.ztrahmet.atacampussafety.ui.profile.ProfileScreen
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import io.github.ztrahmet.atacampussafety.ui.detail.NotificationDetailScreen
 
 @Composable
 fun MainScreen(
@@ -130,6 +133,23 @@ fun MainScreen(
                 MapScreen(
                     onNavigateToDetail = { id ->
                         navController.navigate(Screen.NotificationDetail.createRoute(id))
+                    }
+                )
+            }
+            // NOTIFICATION DETAILS
+            composable(
+                route = Screen.NotificationDetail.route,
+                arguments = listOf(navArgument("notificationId") { type = NavType.StringType })
+            ) {
+                NotificationDetailScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    // When map button is clicked, switch to Map Tab
+                    onNavigateToMap = {
+                        navController.navigate(Screen.Map.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 )
             }

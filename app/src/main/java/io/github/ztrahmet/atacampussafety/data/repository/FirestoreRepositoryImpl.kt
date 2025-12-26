@@ -97,6 +97,21 @@ class FirestoreRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getNotification(notificationId: String): Resource<Notification> {
+        return try {
+            val snapshot = firestore.collection(Constants.COLLECTION_NOTIFICATIONS)
+                .document(notificationId).get().await()
+            val notification = snapshot.toObject(Notification::class.java)
+            if (notification != null) {
+                Resource.Success(notification)
+            } else {
+                Resource.Error("Notification not found")
+            }
+        } catch (e: Exception) {
+            Resource.Error(e.localizedMessage ?: "Error fetching details")
+        }
+    }
+
     override fun getNotifications(): Flow<Resource<List<Notification>>> = callbackFlow {
         trySend(Resource.Loading())
         val listener = firestore.collection(Constants.COLLECTION_NOTIFICATIONS)
@@ -162,12 +177,20 @@ class FirestoreRepositoryImpl @Inject constructor(
     ): Resource<Boolean> {
         return try {
             firestore.collection(Constants.COLLECTION_NOTIFICATIONS)
-                .document(notificationId)
-                .update("status", newStatus)
-                .await()
+                .document(notificationId).update("status", newStatus).await()
             Resource.Success(true)
         } catch (e: Exception) {
             Resource.Error("Update failed: ${e.localizedMessage}")
+        }
+    }
+
+    override suspend fun deleteNotification(notificationId: String): Resource<Boolean> {
+        return try {
+            firestore.collection(Constants.COLLECTION_NOTIFICATIONS)
+                .document(notificationId).delete().await()
+            Resource.Success(true)
+        } catch (e: Exception) {
+            Resource.Error("Delete failed: ${e.localizedMessage}")
         }
     }
 }

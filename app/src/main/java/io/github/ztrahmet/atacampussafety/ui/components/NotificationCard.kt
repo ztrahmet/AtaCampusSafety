@@ -22,11 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.ztrahmet.atacampussafety.data.model.Notification
-import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
-import io.github.ztrahmet.atacampussafety.ui.theme.SafetyGreen
-import io.github.ztrahmet.atacampussafety.ui.theme.SafetyOrange
-import io.github.ztrahmet.atacampussafety.ui.theme.SafetyRed
+import io.github.ztrahmet.atacampussafety.ui.detail.components.StatusBadge
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -71,7 +68,7 @@ fun NotificationCard(
                     )
                 }
 
-                // Right Side: Status Badge
+                // Status Badge
                 StatusBadge(status = notification.status)
             }
 
@@ -106,30 +103,6 @@ fun NotificationCard(
         }
     }
 }
-
-@Composable
-fun StatusBadge(status: NotificationStatus) {
-    val (color, text) = when (status) {
-        NotificationStatus.OPEN -> SafetyRed to "OPEN"
-        NotificationStatus.IN_REVIEW -> SafetyOrange to "IN REVIEW"
-        NotificationStatus.RESOLVED -> SafetyGreen to "RESOLVED"
-    }
-
-    Surface(
-        color = color.copy(alpha = 0.1f),
-        contentColor = color,
-        shape = MaterialTheme.shapes.small
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-// HELPER FUNCTIONS
 
 @Composable
 fun getNotificationIcon(type: NotificationType): ImageVector {
