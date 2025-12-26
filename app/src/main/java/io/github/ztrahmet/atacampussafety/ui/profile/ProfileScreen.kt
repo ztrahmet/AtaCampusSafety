@@ -90,28 +90,14 @@ fun ProfileScreen(
                 elevation = CardDefaults.cardElevation(2.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    // Followed Updates
-                    SettingsSwitchItem(
-                        title = "Followed Updates",
-                        checked = user?.notifyFollowed == true,
-                        onCheckedChange = {
-                            viewModel.updateSettings(
-                                isFollowedToggle = true,
-                                newValue = it
-                            )
-                        }
-                    )
 
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     // Emergency Alerts
                     SettingsSwitchItem(
                         title = "Emergency Alerts",
                         checked = user?.notifyEmergency == true,
-                        onCheckedChange = {
-                            viewModel.updateSettings(
-                                isFollowedToggle = false,
-                                newValue = it
-                            )
+                        onCheckedChange = { isEnabled ->
+                            viewModel.toggleEmergencyAlerts(isEnabled)
                         }
                     )
                 }

@@ -11,16 +11,13 @@ data class User(
     val uid: String = "",
     val name: String = "",
     val email: String = "",
-    val role: Role = Role.USER, // Default role
+    val role: Role = Role.USER,
     val department: String = "",
-    val notifyFollowed: Boolean = true,
     val notifyEmergency: Boolean = true
 )
 
 /**
  * Defines the user roles in the system.
- * USER: Can report and view incidents.
- * ADMIN: Can manage incidents and send alerts.
  */
 enum class Role {
     USER,

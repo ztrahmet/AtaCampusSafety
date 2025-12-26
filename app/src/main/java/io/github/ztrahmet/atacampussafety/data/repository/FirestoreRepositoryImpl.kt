@@ -56,18 +56,13 @@ class FirestoreRepositoryImpl @Inject constructor(
 
     override suspend fun updateUserPreferences(
         userId: String,
-        notifyFollowed: Boolean,
         notifyEmergency: Boolean
     ): Resource<Boolean> {
         return try {
             firestore.collection(Constants.COLLECTION_USERS)
                 .document(userId)
-                .update(
-                    mapOf(
-                        "notifyFollowed" to notifyFollowed,
-                        "notifyEmergency" to notifyEmergency
-                    )
-                ).await()
+                .update("notifyEmergency", notifyEmergency)
+                .await()
             Resource.Success(true)
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Failed to update settings")

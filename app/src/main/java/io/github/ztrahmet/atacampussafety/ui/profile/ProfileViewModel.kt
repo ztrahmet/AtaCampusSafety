@@ -10,6 +10,7 @@ package io.github.ztrahmet.atacampussafety.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.ztrahmet.atacampussafety.data.model.Notification
 import io.github.ztrahmet.atacampussafety.data.repository.FirestoreRepository
@@ -54,24 +55,26 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun updateSettings(isFollowedToggle: Boolean, newValue: Boolean) {
+    /**
+     * Toggles the "Emergency Alerts" setting.
+     */
+    fun toggleEmergencyAlerts(isEnabled: Boolean) {
         val user = currentUser.value ?: return
 
-        // Update local session immediately for instant UI feedback
-        val updatedUser = if (isFollowedToggle) {
-            user.copy(notifyFollowed = newValue)
-        } else {
-            user.copy(notifyEmergency = newValue)
-        }
-        sessionManager.setUser(updatedUser) // Updates currentUser Flow
+        // Update Session
+        val updatedUser = user.copy(notifyEmergency = isEnabled)
+        sessionManager.setUser(updatedUser)
 
-        // Background Sync
+        // Manage FCM Subscription
+        if (isEnabled) {
+            FirebaseMessaging.getInstance().subscribeToTopic("emergency")
+        } else {
+            FirebaseMessaging.getInstance().unsubscribeFromTopic("emergency")
+        }
+
+        // Sync with Firestore
         viewModelScope.launch {
-            repository.updateUserPreferences(
-                user.uid,
-                updatedUser.notifyFollowed,
-                updatedUser.notifyEmergency
-            )
+            repository.updateUserPreferences(user.uid, isEnabled)
         }
     }
 
