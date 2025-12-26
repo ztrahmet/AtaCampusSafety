@@ -10,7 +10,9 @@ package io.github.ztrahmet.atacampussafety.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.ztrahmet.atacampussafety.data.model.User
 import io.github.ztrahmet.atacampussafety.data.repository.FirestoreRepository
 import io.github.ztrahmet.atacampussafety.utils.Resource
 import io.github.ztrahmet.atacampussafety.utils.SessionManager
@@ -51,6 +53,17 @@ class MainViewModel @Inject constructor(
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Ensures the device's FCM subscription matches the user's database preference.
+     */
+    private fun syncSubscription(user: User) {
+        if (user.notifyEmergency) {
+            FirebaseMessaging.getInstance().subscribeToTopic("emergency")
+        } else {
+            FirebaseMessaging.getInstance().unsubscribeFromTopic("emergency")
         }
     }
 }

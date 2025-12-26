@@ -21,14 +21,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Subscribe to Emergency Channel on startup
-        FirebaseMessaging.getInstance().subscribeToTopic("emergency")
-            .addOnCompleteListener { task ->
-                if (!task.isSuccessful) {
-                    Log.w("FCM", "Subscribe failed")
-                }
-            }
-
         setContent {
             AtaCampusSafetyTheme { MainScreen() }
         }
