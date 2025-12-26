@@ -14,6 +14,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.ztrahmet.atacampussafety.data.model.Notification
 import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
 import io.github.ztrahmet.atacampussafety.data.model.Role
+import io.github.ztrahmet.atacampussafety.data.model.User
 import io.github.ztrahmet.atacampussafety.data.repository.FirestoreRepository
 import io.github.ztrahmet.atacampussafety.utils.Resource
 import io.github.ztrahmet.atacampussafety.utils.SessionManager
@@ -32,6 +33,9 @@ class NotificationDetailViewModel @Inject constructor(
 
     private val _notificationState = MutableStateFlow<Resource<Notification>>(Resource.Loading())
     val notificationState: StateFlow<Resource<Notification>> = _notificationState.asStateFlow()
+
+    private val _reporterState = MutableStateFlow<Resource<User>?>(null)
+    val reporterState: StateFlow<Resource<User>?> = _reporterState.asStateFlow()
 
     private val _updateStatusState = MutableStateFlow<Resource<Boolean>>(Resource.Success(false))
     val updateStatusState: StateFlow<Resource<Boolean>> = _updateStatusState.asStateFlow()
@@ -60,7 +64,17 @@ class NotificationDetailViewModel @Inject constructor(
     fun loadNotification() {
         viewModelScope.launch {
             _notificationState.value = Resource.Loading()
-            _notificationState.value = repository.getNotification(notificationId)
+            val result = repository.getNotification(notificationId)
+            _notificationState.value = result
+            if (result is Resource.Success && result.data != null) {
+                loadReporterInfo(result.data.userId)
+            }
+        }
+    }
+    // Fetch user details
+    private fun loadReporterInfo(userId: String) {
+        viewModelScope.launch {
+            _reporterState.value = repository.getUser(userId)
         }
     }
 

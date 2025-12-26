@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -25,11 +26,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.ztrahmet.atacampussafety.utils.Resource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
 import io.github.ztrahmet.atacampussafety.ui.theme.*
 import androidx.compose.ui.text.font.FontWeight
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +43,7 @@ fun NotificationDetailScreen(
     viewModel: NotificationDetailViewModel = hiltViewModel()
 ) {
     val notificationState by viewModel.notificationState.collectAsState()
+    val reporterState by viewModel.reporterState.collectAsState()
 
     // Role & Permission States
     val isAdmin by viewModel.isAdmin.collectAsState()
@@ -98,12 +103,10 @@ fun NotificationDetailScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
-
                                 // Status Badge
                                 StatusBadge(notification.status)
 
                                 Spacer(modifier = Modifier.height(16.dp))
-
                                 // Date Row
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
@@ -113,15 +116,105 @@ fun NotificationDetailScreen(
                                         tint = MaterialTheme.colorScheme.outline
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    val date = java.text.SimpleDateFormat(
+                                    val date = SimpleDateFormat(
                                         "dd MMM yyyy, HH:mm",
-                                        java.util.Locale.getDefault()
+                                        Locale.getDefault()
                                     ).format(notification.timestamp)
                                     Text(
                                         date,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.outline
                                     )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                // Reporter info
+                                if (isAdmin) {
+                                    Card(
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
+                                                alpha = 0.5f
+                                            )
+                                        ),
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(
+                                                    Icons.Default.AdminPanelSettings,
+                                                    null,
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(
+                                                    "Reporter Details",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                            HorizontalDivider(
+                                                modifier = Modifier.padding(vertical = 8.dp),
+                                                thickness = 0.5.dp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                    alpha = 0.2f
+                                                )
+                                            )
+
+                                            SelectionContainer {
+                                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    when (val rState = reporterState) {
+                                                        is Resource.Success -> {
+                                                            CompactInfoRow(
+                                                                label = "Name",
+                                                                value = rState.data?.name
+                                                                    ?: "Unknown"
+                                                            )
+                                                            CompactInfoRow(
+                                                                label = "Email",
+                                                                value = rState.data?.email
+                                                                    ?: "Unknown"
+                                                            )
+                                                            CompactInfoRow(
+                                                                label = "ID",
+                                                                value = rState.data?.uid
+                                                                    ?: notification.userId
+                                                            )
+                                                        }
+
+                                                        is Resource.Loading -> Text(
+                                                            "Loading info...",
+                                                            style = MaterialTheme.typography.bodySmall
+                                                        )
+
+                                                        else -> CompactInfoRow(
+                                                            label = "ID",
+                                                            value = notification.userId
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    // User view
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Default.Person,
+                                            null,
+                                            modifier = Modifier.size(16.dp),
+                                            tint = MaterialTheme.colorScheme.outline
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            "Reported by: Campus Member",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.outline
+                                        )
+                                    }
                                 }
 
                                 Spacer(modifier = Modifier.height(16.dp))
@@ -162,7 +255,7 @@ fun NotificationDetailScreen(
                                     Spacer(modifier = Modifier.height(16.dp))
 
                                     Text(
-                                        text = "Admin Actions",
+                                        "Admin Actions",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -226,6 +319,25 @@ fun NotificationDetailScreen(
     }
 }
 
+
+// Compact Info Row for Admin Card
+@Composable
+fun CompactInfoRow(label: String, value: String) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
 @Composable
 fun ImageHeader(imageUrl: String?) {
     Box(
@@ -272,7 +384,7 @@ fun StatusBadge(status: NotificationStatus) {
     Surface(
         color = color.copy(alpha = 0.1f),
         shape = RoundedCornerShape(8.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, color)
+        border = BorderStroke(1.dp, color)
     ) {
         Text(
             text = text,
