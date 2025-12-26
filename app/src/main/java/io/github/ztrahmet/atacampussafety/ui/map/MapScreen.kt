@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MapStyleOptions
@@ -47,7 +48,8 @@ enum class MapFilter(val label: String) {
 @Composable
 fun MapScreen(
     onNavigateToDetail: (String) -> Unit,
-    viewModel: MapViewModel = hiltViewModel()
+    viewModel: MapViewModel = hiltViewModel(),
+    focusNotificationId: String? = null
 ) {
     val state by viewModel.mapState.collectAsState()
 
@@ -86,6 +88,21 @@ fun MapScreen(
                 }
             } ?: emptyList()
         } else emptyList()
+    }
+
+    // Position into the given coordinates
+    LaunchedEffect(state, focusNotificationId) {
+        if (state is Resource.Success && focusNotificationId != null) {
+            val target = state.data?.find { it.id == focusNotificationId }
+            if (target != null && target.latitude != null && target.longitude != null) {
+                cameraPositionState.move(
+                    CameraUpdateFactory.newLatLngZoom(
+                        LatLng(target.latitude, target.longitude),
+                        18f
+                    )
+                )
+            }
+        }
     }
 
     val colorScheme = MaterialTheme.colorScheme
