@@ -8,30 +8,28 @@ package io.github.ztrahmet.atacampussafety.ui.detail
  */
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.hilt.navigation.compose.hiltViewModel
-import io.github.ztrahmet.atacampussafety.utils.Resource
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
-import io.github.ztrahmet.atacampussafety.ui.theme.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
+import io.github.ztrahmet.atacampussafety.ui.detail.components.AdminStatusControl
+import io.github.ztrahmet.atacampussafety.ui.detail.components.CompactInfoRow
+import io.github.ztrahmet.atacampussafety.ui.detail.components.ImageHeader
+import io.github.ztrahmet.atacampussafety.ui.detail.components.StatusBadge
+import io.github.ztrahmet.atacampussafety.utils.Resource
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -49,11 +47,11 @@ fun NotificationDetailScreen(
     val isAdmin by viewModel.isAdmin.collectAsState()
     val isOwner by viewModel.isOwner.collectAsState()
 
+    val isFollowing by viewModel.isFollowing.collectAsState()
     val updateStatusState by viewModel.updateStatusState.collectAsState()
     val deleteState by viewModel.deleteState.collectAsState()
 
     var showDeleteDialog by remember { mutableStateOf(false) }
-    val scrollState = rememberScrollState()
 
     LaunchedEffect(deleteState) {
         if (deleteState is Resource.Success) {
@@ -61,7 +59,11 @@ fun NotificationDetailScreen(
         }
     }
 
+    val scrollState = rememberScrollState()
+    val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()) }
+
     Scaffold(
+        contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             TopAppBar(
                 title = { Text("Incident Details") },
@@ -69,7 +71,22 @@ fun NotificationDetailScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-                }
+                },
+                actions = {
+                    if (notificationState is Resource.Success) {
+                        IconButton(onClick = { viewModel.toggleFollow() }) {
+                            Icon(
+                                imageVector = if (isFollowing) Icons.Filled.NotificationsActive else Icons.Outlined.Notifications,
+                                contentDescription = if (isFollowing) "Unfollow" else "Follow",
+                                tint = if (isFollowing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                )
             )
         }
     ) { padding ->
@@ -79,11 +96,22 @@ fun NotificationDetailScreen(
                 .fillMaxSize()
         ) {
             when (val state = notificationState) {
-                is Resource.Loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                is Resource.Error -> Text(
-                    "Error: ${state.message}",
-                    modifier = Modifier.align(Alignment.Center)
-                )
+                is Resource.Loading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
+
+                is Resource.Error -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            state.message ?: "Unknown Error",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Button(onClick = { viewModel.loadNotification() }) { Text("Retry") }
+                    }
+                }
 
                 is Resource.Success -> {
                     val notification = state.data
@@ -98,11 +126,12 @@ fun NotificationDetailScreen(
 
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    notification.title,
+                                    text = notification.title,
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
+
                                 // Status Badge
                                 StatusBadge(notification.status)
 
@@ -116,12 +145,8 @@ fun NotificationDetailScreen(
                                         tint = MaterialTheme.colorScheme.outline
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    val date = SimpleDateFormat(
-                                        "dd MMM yyyy, HH:mm",
-                                        Locale.getDefault()
-                                    ).format(notification.timestamp)
                                     Text(
-                                        date,
+                                        dateFormat.format(notification.timestamp),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.outline
                                     )
@@ -166,6 +191,7 @@ fun NotificationDetailScreen(
 
                                             SelectionContainer {
                                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    // Compact Info Row for Admin Card
                                                     when (val rState = reporterState) {
                                                         is Resource.Success -> {
                                                             CompactInfoRow(
@@ -217,9 +243,7 @@ fun NotificationDetailScreen(
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(16.dp))
-                                HorizontalDivider()
-                                Spacer(modifier = Modifier.height(16.dp))
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
                                 Text(
                                     "Description",
@@ -233,27 +257,24 @@ fun NotificationDetailScreen(
                                 )
 
                                 Spacer(modifier = Modifier.height(24.dp))
-
                                 // Map Button
-                                val hasLocation =
-                                    notification.latitude != 0.0 && notification.longitude != 0.0
                                 Button(
                                     onClick = { onNavigateToMap() },
-                                    enabled = hasLocation,
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary
+                                    )
                                 ) {
                                     Icon(Icons.Default.LocationOn, contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(if (hasLocation) "View Location on Maps" else "No Location Info")
+                                    Text("View Location on Maps")
                                 }
-
                                 // Admin Actions
                                 if (isAdmin) {
                                     Spacer(modifier = Modifier.height(32.dp))
                                     HorizontalDivider()
                                     Spacer(modifier = Modifier.height(16.dp))
-
                                     Text(
                                         "Admin Actions",
                                         style = MaterialTheme.typography.titleMedium,
@@ -261,7 +282,6 @@ fun NotificationDetailScreen(
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
-
                                     AdminStatusControl(
                                         currentStatus = notification.status,
                                         isLoading = updateStatusState is Resource.Loading,
@@ -275,7 +295,6 @@ fun NotificationDetailScreen(
                                 // Delete button
                                 val canDelete =
                                     isAdmin || (isOwner && notification.status == NotificationStatus.OPEN)
-
                                 if (canDelete) {
                                     Spacer(modifier = Modifier.height(24.dp))
                                     OutlinedButton(
@@ -300,7 +319,6 @@ fun NotificationDetailScreen(
         }
     }
 
-    // Delete Dialog
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
@@ -313,180 +331,10 @@ fun NotificationDetailScreen(
                 ) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                }) { Text("Cancel") }
             }
         )
-    }
-}
-
-
-// Compact Info Row for Admin Card
-@Composable
-fun CompactInfoRow(label: String, value: String) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
-
-@Composable
-fun ImageHeader(imageUrl: String?) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(250.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        if (!imageUrl.isNullOrEmpty()) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = "Incident Image",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.Default.Image,
-                    contentDescription = null,
-                    modifier = Modifier.size(64.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                )
-                Text(
-                    "No Image Provided",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun StatusBadge(status: NotificationStatus) {
-    val (color, text) = when (status) {
-        NotificationStatus.OPEN -> SafetyRed to "OPEN"
-        NotificationStatus.IN_REVIEW -> SafetyOrange to "IN REVIEW"
-        NotificationStatus.RESOLVED -> SafetyGreen to "RESOLVED"
-    }
-
-    Surface(
-        color = color.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, color)
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = color
-        )
-    }
-}
-
-@Composable
-fun AdminStatusControl(
-    currentStatus: NotificationStatus,
-    isLoading: Boolean,
-    onUpdateStatus: (NotificationStatus) -> Unit
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                alpha = 0.5f
-            )
-        ),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Update Status:",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (isLoading) {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StatusActionButton(
-                        text = "OPEN",
-                        isActive = currentStatus == NotificationStatus.OPEN,
-                        color = SafetyRed,
-                        icon = Icons.Default.Warning,
-                        onClick = { onUpdateStatus(NotificationStatus.OPEN) },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    StatusActionButton(
-                        text = "REVIEW",
-                        isActive = currentStatus == NotificationStatus.IN_REVIEW,
-                        color = SafetyOrange,
-                        icon = Icons.Default.Pending,
-                        onClick = { onUpdateStatus(NotificationStatus.IN_REVIEW) },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    StatusActionButton(
-                        text = "DONE",
-                        isActive = currentStatus == NotificationStatus.RESOLVED,
-                        color = SafetyGreen,
-                        icon = Icons.Default.CheckCircle,
-                        onClick = { onUpdateStatus(NotificationStatus.RESOLVED) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun StatusActionButton(
-    text: String,
-    isActive: Boolean,
-    color: Color,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val containerColor = if (isActive) color else MaterialTheme.colorScheme.surface
-    val contentColor = if (isActive) Color.White else color
-
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = containerColor,
-            contentColor = contentColor
-        ),
-        border = if (isActive) null else BorderStroke(1.dp, color),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-        }
     }
 }

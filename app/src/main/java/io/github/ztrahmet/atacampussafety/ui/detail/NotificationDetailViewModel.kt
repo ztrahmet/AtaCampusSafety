@@ -57,6 +57,12 @@ class NotificationDetailViewModel @Inject constructor(
         notification != null && uid != null && notification.userId == uid
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val isFollowing: StateFlow<Boolean> = combine(_notificationState, currentUserId) { resource, uid ->
+        val notification = resource.data
+        notification != null && uid != null && notification.followers.contains(uid)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+
     init {
         loadNotification()
     }
@@ -94,4 +100,14 @@ class NotificationDetailViewModel @Inject constructor(
             _deleteState.value = repository.deleteNotification(notificationId)
         }
     }
+
+    fun toggleFollow() {
+        viewModelScope.launch {
+            val uid = currentUserId.value ?: return@launch
+            val currentlyFollowing = isFollowing.value
+            repository.toggleFollowNotification(notificationId, uid, !currentlyFollowing)
+            loadNotification()
+        }
+    }
 }
+
