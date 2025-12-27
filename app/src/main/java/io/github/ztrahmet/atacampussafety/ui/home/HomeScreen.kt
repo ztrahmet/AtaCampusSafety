@@ -94,7 +94,7 @@ fun HomeScreen(
                 }
 
                 // Dynamic Type Filters (from Enum)
-                items(NotificationType.entries.filter { it != NotificationType.OTHER }) { type ->
+                items(NotificationType.entries) { type ->
                     FilterChipUI(
                         label = type.name,
                         selected = activeFilter == type.name,

@@ -150,7 +150,7 @@ fun IncidentTypeSelector(
     )
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(NotificationType.entries.filter { it != NotificationType.OTHER }) { type ->
+        items(NotificationType.entries) { type ->
             val isSelected = selectedType == type
             val typeColor = getNotificationColor(type)
             val typeIcon = getNotificationIcon(type)
