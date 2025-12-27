@@ -34,7 +34,7 @@ class FirebaseMessagingService : com.google.firebase.messaging.FirebaseMessaging
 
         // Build the notification UI
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification_small)
             .setContentTitle(title)
             .setContentText(message)
             .setAutoCancel(true)
