@@ -105,9 +105,23 @@ fun ReportFormContent(
 
         if (!isFormValid && title.isNotEmpty()) {
             if (!isTitleValid) {
-                Text("Title must be at least 10 characters.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(
+                    "Title must be at least 10 characters.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
             } else if (!isDescValid) {
-                Text("Description must be at least 25 characters.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(
+                    "Description must be at least 25 characters.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
+            } else if (!hasLocation) {
+                Text(
+                    "Location is mandatory. Please attach coordinates.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray
+                )
             }
         }
 
