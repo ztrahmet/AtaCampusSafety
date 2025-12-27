@@ -26,7 +26,6 @@ import io.github.ztrahmet.atacampussafety.ui.home.components.EmptyStateUI
 import io.github.ztrahmet.atacampussafety.ui.home.components.FilterChipUI
 import io.github.ztrahmet.atacampussafety.utils.Resource
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNavigateToCreateReport: () -> Unit,
