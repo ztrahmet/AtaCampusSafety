@@ -10,6 +10,7 @@ package io.github.ztrahmet.atacampussafety.data.repository
 import android.net.Uri
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.storage.FirebaseStorage
 import io.github.ztrahmet.atacampussafety.data.model.Notification
@@ -118,8 +119,13 @@ class FirestoreRepositoryImpl @Inject constructor(
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    trySend(Resource.Error("Error"))
-                    close(error)
+                    // Detect Logout
+                    if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        close()
+                    } else {
+                        trySend(Resource.Error("Error"))
+                        close(error)
+                    }
                     return@addSnapshotListener
                 }
                 if (snapshot != null) {
@@ -157,8 +163,13 @@ class FirestoreRepositoryImpl @Inject constructor(
                 .whereArrayContains("followers", userId)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
-                        trySend(Resource.Error(error.localizedMessage ?: "Error"))
-                        close(error)
+                        // Detect Logout
+                        if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            close()
+                        } else {
+                            trySend(Resource.Error(error.localizedMessage ?: "Error"))
+                            close(error)
+                        }
                         return@addSnapshotListener
                     }
                     if (snapshot != null) {
