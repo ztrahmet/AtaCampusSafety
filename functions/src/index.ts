@@ -59,6 +59,7 @@ export const sendEmergencyBroadcast = functions.https.onCall(
       },
       android: {
         priority: "high",
+        ttl: 600, // After 10 minutes, drop the message
         notification: {
           channelId: "emergency_channel",
           color: "#FF0000",
@@ -66,6 +67,7 @@ export const sendEmergencyBroadcast = functions.https.onCall(
           defaultSound: true,
           priority: "max",
           visibility: "public",
+          clickAction: "FLUTTER_NOTIFICATION_CLICK",
         },
       },
       topic: "emergency",
