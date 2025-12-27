@@ -47,9 +47,16 @@ fun CreateScreen(
     val locationCoordinates by viewModel.locationCoordinates.collectAsState()
 
     var showImageSourceDialog by remember { mutableStateOf(false) }
+    val locationError by viewModel.locationError.collectAsState()
 
     val context = LocalContext.current
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
+
+    LaunchedEffect(locationError) {
+        locationError?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+        }
+    }
 
     val galleryLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -79,7 +86,6 @@ fun CreateScreen(
                 .addOnSuccessListener { loc ->
                     if (loc != null) {
                         viewModel.onLocationSelected(loc.latitude, loc.longitude)
-                        Toast.makeText(context, "Location Attached!", Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(context, "Unable to determine location.", Toast.LENGTH_LONG)
                             .show()
@@ -139,7 +145,7 @@ fun CreateScreen(
         }
     ) { padding ->
         ReportFormContent(
-            paddingValues = padding, // Passed to CreateComponents to handle top padding
+            paddingValues = padding,
             selectedType = selectedType,
             onTypeSelected = viewModel::onTypeSelected,
             title = title,
@@ -152,6 +158,7 @@ fun CreateScreen(
             onSubmitClick = viewModel::submitReport,
             onImageClick = { showImageSourceDialog = true },
             onImageRemoveClick = { viewModel.onImageSelected(null) },
+            locationError = locationError,
             onLocationClick = {
                 if (locationCoordinates != null) {
                     viewModel.clearLocation()

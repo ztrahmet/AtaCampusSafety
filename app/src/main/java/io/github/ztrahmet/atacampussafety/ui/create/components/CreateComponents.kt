@@ -44,6 +44,7 @@ fun ReportFormContent(
     description: String,
     onDescriptionChange: (String) -> Unit,
     hasLocation: Boolean,
+    locationError: String? = null,
     selectedImageUri: Uri?,
     onLocationClick: () -> Unit,
     onImageClick: () -> Unit,
@@ -75,6 +76,15 @@ fun ReportFormContent(
             onLocationClick = onLocationClick,
             onImageClick = onImageClick
         )
+        // If user is not in the campus boundaries
+        if (locationError != null) {
+            Text(
+                text = locationError,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
 
         // Image Preview
         if (selectedImageUri != null) {
@@ -83,9 +93,23 @@ fun ReportFormContent(
                 onRemoveClick = onImageRemoveClick
             )
         }
+        // Title must be at least 10 chars
+        // Description must be at least 25 chars
+        // Location is mandatory
+        val isTitleValid = title.trim().length >= 10
+        val isDescValid = description.trim().length >= 25
+        val isFormValid = isTitleValid && isDescValid && hasLocation
 
         // Submit Action
-        SubmitButton(isLoading = isLoading, onClick = onSubmitClick)
+        SubmitButton(isLoading = isLoading, onClick = onSubmitClick, enabled = isFormValid)
+
+        if (!isFormValid && title.isNotEmpty()) {
+            if (!isTitleValid) {
+                Text("Title must be at least 10 characters.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            } else if (!isDescValid) {
+                Text("Description must be at least 25 characters.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            }
+        }
 
         // Bottom Spacing for scrolling
         Spacer(modifier = Modifier.height(32.dp))
@@ -315,14 +339,14 @@ fun ImagePreviewCard(
 }
 
 @Composable
-fun SubmitButton(isLoading: Boolean, onClick: () -> Unit) {
+fun SubmitButton(isLoading: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
     Button(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .height(50.dp),
         shape = RoundedCornerShape(12.dp),
-        enabled = !isLoading
+        enabled = !isLoading && enabled
     ) {
         if (isLoading) {
             CircularProgressIndicator(
