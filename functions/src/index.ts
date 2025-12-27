@@ -6,7 +6,7 @@ admin.initializeApp();
 
 export const sendEmergencyBroadcast = functions.https.onCall(
   async (request) => {
-    // Security Check
+    // Is the user logged in
     if (!request.auth) {
       throw new functions.https.HttpsError(
         "unauthenticated",
@@ -14,8 +14,44 @@ export const sendEmergencyBroadcast = functions.https.onCall(
       );
     }
 
+    const uid = request.auth.uid;
+
+    // Is the user an ADMIN
+    try {
+      const userDoc = await admin
+        .firestore()
+        .collection("users")
+        .doc(uid)
+        .get();
+
+      const userData = userDoc.data();
+
+      // Check if role is 'ADMIN'
+      if (!userData || userData.role !== "ADMIN") {
+        throw new functions.https.HttpsError(
+          "permission-denied",
+          "Only Administrators can send emergency broadcasts."
+        );
+      }
+    } catch (error) {
+      console.error("Auth check failed:", error);
+      throw new functions.https.HttpsError(
+        "internal",
+        "Failed to verify user permissions."
+      );
+    }
+
     const messageText = request.data.message;
 
+    // Character Limit (Max 200)
+    if (!messageText || messageText.length > 200) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Emergency alerts must be under 200 characters."
+      );
+    }
+
+    // Construct Payload
     const payload: Message = {
       notification: {
         title: "EMERGENCY ALERT",
@@ -27,11 +63,15 @@ export const sendEmergencyBroadcast = functions.https.onCall(
           channelId: "emergency_channel",
           color: "#FF0000",
           sound: "default",
+          defaultSound: true,
+          priority: "max",
+          visibility: "public",
         },
       },
       topic: "emergency",
     };
 
+    // Send Broadcast
     try {
       await admin.messaging().send(payload);
       return {success: true};
