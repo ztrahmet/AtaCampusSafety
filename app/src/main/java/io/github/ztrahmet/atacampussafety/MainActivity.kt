@@ -24,6 +24,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        FirebaseMessaging.getInstance().subscribeToTopic("emergency")
+            .addOnCompleteListener { task ->
+                if (!task.isSuccessful) {
+                    Log.w("FCM", "Subscribe failed", task.exception)
+                } else {
+                    Log.d("FCM", "Subscribed to emergency topic successfully")
+                }
+            }
+
         askPermissions()
 
         setContent {

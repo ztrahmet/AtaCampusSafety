@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import io.github.ztrahmet.atacampussafety.ui.admin.components.BroadcastDialog
 import io.github.ztrahmet.atacampussafety.ui.admin.components.DashboardStatsRow
 import io.github.ztrahmet.atacampussafety.ui.components.NotificationCard
 import io.github.ztrahmet.atacampussafety.utils.Resource
