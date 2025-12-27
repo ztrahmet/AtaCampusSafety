@@ -13,17 +13,20 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
@@ -41,9 +44,11 @@ fun ReportFormContent(
     description: String,
     onDescriptionChange: (String) -> Unit,
     hasLocation: Boolean,
+    locationError: String? = null,
     selectedImageUri: Uri?,
     onLocationClick: () -> Unit,
     onImageClick: () -> Unit,
+    onImageRemoveClick: () -> Unit,
     isLoading: Boolean,
     onSubmitClick: () -> Unit
 ) {
@@ -71,14 +76,43 @@ fun ReportFormContent(
             onLocationClick = onLocationClick,
             onImageClick = onImageClick
         )
+        // If user is not in the campus boundaries
+        if (locationError != null) {
+            Text(
+                text = locationError,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
 
         // Image Preview
         if (selectedImageUri != null) {
-            ImagePreviewCard(uri = selectedImageUri)
+            ImagePreviewCard(
+                uri = selectedImageUri,
+                onRemoveClick = onImageRemoveClick
+            )
         }
+        // Title must be at least 10 chars
+        // Description must be at least 25 chars
+        // Location is mandatory
+        val isTitleValid = title.trim().length >= 10
+        val isDescValid = description.trim().length >= 25
+        val isFormValid = isTitleValid && isDescValid && hasLocation
 
         // Submit Action
-        SubmitButton(isLoading = isLoading, onClick = onSubmitClick)
+        SubmitButton(isLoading = isLoading, onClick = onSubmitClick, enabled = isFormValid)
+
+        if (!isFormValid && title.isNotEmpty()) {
+            if (!isTitleValid) {
+                Text("Title must be at least 10 characters.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            } else if (!isDescValid) {
+                Text("Description must be at least 25 characters.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            }
+        }
+
+        // Bottom Spacing for scrolling
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
@@ -150,24 +184,49 @@ fun ReportFormFields(
     description: String,
     onDescriptionChange: (String) -> Unit
 ) {
+
+    val TITLE_LIMIT = 50
+    val DESC_LIMIT = 500
+
     OutlinedTextField(
         value = title,
-        onValueChange = onTitleChange,
+        onValueChange = {
+            if (it.length <= TITLE_LIMIT) onTitleChange(it)
+        },
         label = { Text("Title") },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(12.dp),
+        // Adding Counter
+        supportingText = {
+            Text(
+                text = "${title.length} / $TITLE_LIMIT",
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     )
-
     OutlinedTextField(
         value = description,
-        onValueChange = onDescriptionChange,
+        onValueChange = {
+            if (it.length <= DESC_LIMIT) onDescriptionChange(it)
+        },
         label = { Text("Description") },
         modifier = Modifier
             .fillMaxWidth()
             .height(150.dp),
         maxLines = 5,
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(12.dp),
+        // Adding Counter
+        supportingText = {
+            Text(
+                text = "${description.length} / $DESC_LIMIT",
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     )
 }
 
@@ -236,32 +295,58 @@ private fun AttachmentToggleButton(
 }
 
 @Composable
-fun ImagePreviewCard(uri: Uri) {
+fun ImagePreviewCard(
+    uri: Uri,
+    onRemoveClick: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp),
+            .wrapContentHeight(),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
-        Image(
-            painter = rememberAsyncImagePainter(uri),
-            contentDescription = "Selected Image",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = rememberAsyncImagePainter(uri),
+                contentDescription = "Selected Image",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp),
+                contentScale = ContentScale.FillWidth
+            )
+            // Remove Button
+            FilledIconButton(
+                onClick = onRemoveClick,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .size(32.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Remove Image",
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     }
 }
 
 @Composable
-fun SubmitButton(isLoading: Boolean, onClick: () -> Unit) {
+fun SubmitButton(isLoading: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
     Button(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .height(50.dp),
         shape = RoundedCornerShape(12.dp),
-        enabled = !isLoading
+        enabled = !isLoading && enabled
     ) {
         if (isLoading) {
             CircularProgressIndicator(

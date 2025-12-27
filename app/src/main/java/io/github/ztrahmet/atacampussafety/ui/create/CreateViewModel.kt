@@ -15,6 +15,7 @@ import io.github.ztrahmet.atacampussafety.data.model.Notification
 import io.github.ztrahmet.atacampussafety.data.model.NotificationStatus
 import io.github.ztrahmet.atacampussafety.data.model.NotificationType
 import io.github.ztrahmet.atacampussafety.data.repository.FirestoreRepository
+import io.github.ztrahmet.atacampussafety.utils.CampusBoundaries
 import io.github.ztrahmet.atacampussafety.utils.Resource
 import io.github.ztrahmet.atacampussafety.utils.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +49,8 @@ class CreateViewModel @Inject constructor(
     // Location (Latitude, Longitude)
     private val _locationCoordinates = MutableStateFlow<Pair<Double, Double>?>(null)
     val locationCoordinates = _locationCoordinates.asStateFlow()
+    private val _locationError = MutableStateFlow<String?>(null)
+    val locationError = _locationError.asStateFlow()
 
     // Status of the submission process (Idle, Loading, Success, Error)
     private val _submissionState = MutableStateFlow<Resource<Boolean>>(Resource.Success(false))
@@ -73,24 +76,44 @@ class CreateViewModel @Inject constructor(
         _selectedImageUri.value = uri
     }
 
+    //Location with Boundary Check
     fun onLocationSelected(lat: Double, lng: Double) {
-        _locationCoordinates.value = Pair(lat, lng)
+        if (CampusBoundaries.isInsideCampus(lat, lng)) {
+            _locationCoordinates.value = lat to lng
+            _locationError.value = null
+        } else {
+            _locationCoordinates.value = null
+            _locationError.value =
+                "You are outside campus boundaries. Reports are limited to the campus area."
+        }
     }
 
     fun clearLocation() {
         _locationCoordinates.value = null
+        _locationError.value = null
     }
 
     fun submitReport() {
+        val loc = _locationCoordinates.value
+        // Check Mandatory Location
+        if (loc == null) {
+            _locationError.value = "Location is mandatory."
+            return
+        }
         val currentTitle = _title.value.trim()
         val currentDesc = _description.value.trim()
         val userId = sessionManager.getCurrentUserId()
         val imageUri = _selectedImageUri.value
 
-        if (currentTitle.isEmpty() || currentDesc.isEmpty()) {
-            _submissionState.value = Resource.Error("Please fill in all fields.")
+        if (currentTitle.length < 10) {
+            _submissionState.value = Resource.Error("Title must be at least 5 characters.")
             return
         }
+        if (currentDesc.length < 25) {
+            _submissionState.value = Resource.Error("Description must be at least 10 characters.")
+            return
+        }
+
         if (userId == null) {
             _submissionState.value = Resource.Error("User session expired. Please login again.")
             return
@@ -127,9 +150,9 @@ class CreateViewModel @Inject constructor(
                 type = _selectedType.value,
                 status = NotificationStatus.OPEN,
                 timestamp = Date(),
-                imageUrl = uploadedImageUrl, // Now defined
-                latitude = _locationCoordinates.value?.first,
-                longitude = _locationCoordinates.value?.second,
+                imageUrl = uploadedImageUrl,
+                latitude = loc.first,
+                longitude = loc.second,
                 followers = listOf(userId)
             )
 
@@ -148,5 +171,6 @@ class CreateViewModel @Inject constructor(
         _selectedType.value = NotificationType.OTHER
         _selectedImageUri.value = null
         _locationCoordinates.value = null
+        _locationError.value = null
     }
 }
