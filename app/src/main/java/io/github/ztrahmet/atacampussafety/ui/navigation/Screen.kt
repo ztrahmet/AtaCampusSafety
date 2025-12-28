@@ -22,7 +22,7 @@ sealed class Screen(val route: String) {
     data object Map : Screen("map_screen")
 
     // Operations
-    data object CreateNotification : Screen("create_notification_screen")
+    object CreateReport : Screen("create_report")
 
     // Detail with argument
     data object NotificationDetail : Screen("notification_detail_screen/{notificationId}") {
@@ -32,5 +32,4 @@ sealed class Screen(val route: String) {
     // User & Admin
     data object Admin : Screen("admin_dashboard_screen")
     data object Profile : Screen("profile_screen")
-    object CreateReport : Screen("create_report")
 }
