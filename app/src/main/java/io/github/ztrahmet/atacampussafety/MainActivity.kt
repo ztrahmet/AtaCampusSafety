@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.AndroidEntryPoint
@@ -23,7 +24,7 @@ import io.github.ztrahmet.atacampussafety.ui.theme.AtaCampusSafetyTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
+        enableEdgeToEdge()
         FirebaseMessaging.getInstance().subscribeToTopic("emergency")
             .addOnCompleteListener { task ->
                 if (!task.isSuccessful) {
